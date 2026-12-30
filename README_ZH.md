@@ -56,6 +56,7 @@
 - `[2026-12-24]` **`CalibFlow`**（含 **`CADS-Flow`** 与 **`TR-CalibFlow-MoE`**）论文发布：通用锚点（`λ_gen`）、两轮平滑 IRLS 与 3D 稀疏 MoE 切片融合 — [arXiv:2612.38977 ↗](https://arxiv.org/abs/2612.38977)
 
 **🧰 工具箱**
+- `[2026-12-31]` **`融合前专家排雷与算法自动路由 Skill`**（`SKILL.md` + 3 个 CLI）：6 道 Fail-Closed 闸门（LoRA 靶点审计、ΔW 范数、Base 官方模板防格式漂移体检与自动算法路由）— [排雷技能 ↗](skills/expert-premerge-audit/SKILL.md)
 - `[2026-12-30]` 扩展至 **`19 种融合算法`**（13 种社区经典 + 6 种自研），原生适配 **`Gemma-4` 混合 RoPE** 与 **`6 大 MoE 家族`** — [MoE 适配 ↓](#moe-support)
 - `[2026-12-27]` 全参 + 3D MoE LoRA 零拷贝混合加载，搭配 **`60×+ SparseDelta`** 无损低显存流式加载 — [快速开始 ↓](#quick-start)
 - `[2026-12-23]` **`Auto-Merge Agent`**（`SKILL.md`）与 **9 大领域**严格无答案校准构建器，自动完成协议审计 — [Agent 技能 ↗](skills/unimerge-auto-merge/SKILL.md)
@@ -269,7 +270,7 @@
 | **27B–31B 异构社区稠密池** | **`TR-CalibFlow`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.35 --lambda-gen 1.0` | 驯服社区异构专家间高达 `185×` 的更新能量跨度，兼顾高吸收与通用稳定性。 |
 | **35B–125B+ 稀疏 MoE（Gram 锚定线）** | **`TR-CalibFlow-MoE`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.025 --lambda-gen 1.0 --calibflow-moe-lambda-ratio 1.0` | 叠加 3D 未路由切片保护（`α_{k,e}=0`）与 MoE 层同步安全锚点，配合手工信赖域截断稳锁基线。 |
 
-> **选专家 5 步实战口诀**（完整 10 条铁律见 [`skills/unimerge-auto-merge/SKILL.md`](skills/unimerge-auto-merge/SKILL.md)）：**① 查血统与协议**（同基座/词表、Apache-2.0/MIT，剔除纯量化壳与去审查变体）→ **② 按规模定 $K$**（稠密 8–10、百 B MoE 5–8 宁缺毋滥）→ **③ 选正交单峰冠军**（每赛道只留 1 位相对 Base 有真增量的强专家，优先 Full BF16）→ **④ 配对冲平衡器**（长思考配 Anti-Slop/收口、Chart/OCR 保 GUI/Grounding、必留 **Safety 专家 + 通用安全零目标锚点** `λ_gen>0`）→ **⑤ 绑定 1:1 验收集**（同时追踪 Strict Absorption 与 Common-7/8 General Retention）。
+> **6 道融合前专家排雷与算法路由门禁**（完整 CLI 与 10 条选池铁律见 [`skills/expert-premerge-audit/SKILL.md`](skills/expert-premerge-audit/SKILL.md) 与 [`skills/unimerge-auto-merge/SKILL.md`](skills/unimerge-auto-merge/SKILL.md)）：**① 远端血统/协议/Gated/量化/去安全初筛**（`audit_remote_hf.py`）→ **② 全参/LoRA 键位 Diff、视觉无损嫁接与模板比对** → **③ 纯 CPU 流式 `‖ΔW‖/‖W_base‖` 范数、思考/停止 Token 漂移、余弦去重与方案自动路由**（`audit_local_weights.py`）→ **④ Base 官方模板 6 题防格式漂移与安全冒烟体检**（`audit_template_smoke.py`，一票隔离思考后空输出/复读死循环/视觉损坏专家）→ **⑤ 池配平与无答案校准集防泄露校验** → **⑥ `--dry-run` 签发上线**。
 
 <a id="moe-support"></a>
 ### 🧩 稀疏 MoE 架构适配

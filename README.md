@@ -56,6 +56,7 @@
 - `[2026-12-24]` **`CalibFlow`** (incl. **`CADS-Flow`** & **`TR-CalibFlow-MoE`**) paper released: general anchor (`λ_gen`), 2-pass smooth IRLS & 3D sparse MoE slicing — [arXiv:2612.38977 ↗](https://arxiv.org/abs/2612.38977)
 
 **🧰 Toolkit**
+- `[2026-12-31]` **`Pre-Merge Expert Audit & Solver Router`** (`SKILL.md` + 3 CLIs): fail-closed 6-Gate screening (LoRA target check, ΔW norm, Base-template format-drift smoke test & auto solver routing) — [Audit Skill ↗](skills/expert-premerge-audit/SKILL.md)
 - `[2026-12-30]` **`19 Solvers`** (13 community + 6 in-house) with native **`Gemma-4` hybrid RoPE** & **`6 MoE Families`** support — [MoE Support ↓](#moe-support)
 - `[2026-12-27]` Zero-copy **Full + 3D MoE LoRA** hybrid loading with **`60×+ SparseDelta`** lossless streaming — [Quick Start ↓](#quick-start)
 - `[2026-12-23]` **`Auto-Merge Agent`** (`SKILL.md`): automated license audit & answer-free calibration builder across **9 domains** — [Agent Skill ↗](skills/unimerge-auto-merge/SKILL.md)
@@ -269,7 +270,7 @@ CalibFlow extends CADS-Flow-IRLS with a general-domain Gram regularizer whose ta
 | **27B–31B Heterogeneous Dense** | **`TR-CalibFlow`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.35 --lambda-gen 1.0` | Tames heterogeneous community update energies (up to `185×` spread) without hurting generalist stability. |
 | **35B–125B+ Sparse-MoE (Gram-anchored)** | **`TR-CalibFlow-MoE`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.025 --lambda-gen 1.0 --calibflow-moe-lambda-ratio 1.0` | Adds 3D unrouted-slice protection (`α_{k,e}=0`) + MoE-level safety anchoring with manual trust-region cap. |
 
-> **5-Step Expert Curation Checklist** (full 10 battle-tested rules in [`skills/unimerge-auto-merge/SKILL.md`](skills/unimerge-auto-merge/SKILL.md)): **(1) Lineage & license audit** (same base/vocab, Apache-2.0/MIT, reject quantized shells & uncensored/abliterated variants) → **(2) Scale-aware pool size** (`K=8–10` dense, `K=5–8` high-SNR for 100B+ MoE) → **(3) One orthogonal champion per domain** (verified positive delta over Base; prefer Full BF16 over `r=4` LoRA) → **(4) Pair counter-balancers** (pair long-CoT with concise/anti-slop, balance Chart/OCR with GUI/Grounding, always keep a **Safety expert + zero-target General/Safety Anchor** `λ_gen>0`) → **(5) 1:1 benchmark binding** (track both Strict Specialist Absorption and Common-7/8 General Retention).
+> **6-Gate Pre-Merge Audit & Solver Router** (executable CLIs + full rules in [`skills/expert-premerge-audit/SKILL.md`](skills/expert-premerge-audit/SKILL.md) and [`skills/unimerge-auto-merge/SKILL.md`](skills/unimerge-auto-merge/SKILL.md)): **(1) Remote lineage, license, gated, quant & abliteration screen** (`audit_remote_hf.py`) → **(2) Full/LoRA safetensors key diff, visual-graft check & `chat_template` diff** → **(3) CPU streaming `‖ΔW‖/‖W_base‖` norm, special-token drift, pairwise cosine & auto solver routing** (`audit_local_weights.py`) → **(4) Official Base-template 6-prompt format-drift & safety smoke test** (`audit_template_smoke.py`, quarantines empty post-think / looping / broken-vision experts) → **(5) Pool counterbalance & answer-free calibration validation** → **(6) `--dry-run` sign-off**.
 
 <a id="moe-support"></a>
 ### 🧩 Sparse-MoE Architecture Support
