@@ -13,6 +13,7 @@ def cads_memory(cfg, reader):
     policy = cfg['parameter_scope_policy']
     activate(policy)
     k = len(cfg['experts'])
+    stage_width = int(os.environ.get('SMB_STAGE_GRAM_WIDTH', '8192'))
     flow_opts = cfg['settings'].get('cads_flow') or cfg['settings'].get('invspec') or {}
     freeze = flow_opts.get('visual_policy') in ('freeze_vision', 'freeze_base')
     replica = workspace = widest = 0
@@ -44,7 +45,8 @@ def cads_memory(cfg, reader):
         widest = max(widest, width)
         # Expert weights/deltas, initial and final updates, normalized and
         # mixed Grams, H, eigenvectors and FP32 eigensolver scratch.
-        workspace = max(workspace, 4 * ((3*k + 6)*out*width + (3*k + 8)*width**2))
+        d_sl, g_sl = (k + 6, 10) if width >= stage_width else (3*k + 6, 3*k + 8)
+        workspace = max(workspace, 4 * (d_sl*out*width + g_sl*width**2))
     options = flow_opts
     general = options.get('general_samples', 256) if options.get('general_data') else 0
     if general:

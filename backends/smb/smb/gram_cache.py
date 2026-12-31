@@ -38,8 +38,15 @@ class GramCache:
             'gram_tail_tokens': settings.get('gram_tail_tokens') if block.get('table') else None,
         }
         self.shapes = {}
+        self.slices_3d = {}
         for key in block['linear_keys']:
-            out, width = anchor.specs[key]['shape']
+            spec_shape = anchor.specs[key]['shape']
+            if len(spec_shape) == 3:
+                num_slices, _out, width = spec_shape
+                self.shapes[key] = (width, width)
+                self.slices_3d[key] = int(num_slices)
+                continue
+            out, width = spec_shape
             if block.get('table') and key.endswith('embed_tokens.weight'):
                 shape = (out,)
             elif block.get('table') and key.endswith('pos_embed.weight'):
@@ -67,16 +74,42 @@ class GramCache:
                 or metadata.get('block_name') != self.block['name']):
             raise ValueError('Gram cache metadata mismatch: ' + key)
         values = tensors(path, metadata['safetensors_sha256'])
-        if any(set(part) != set(self.shapes) for part in (values, metadata['tokens'], metadata['prompts'])):
+        if any(set(part) != set(self.shapes) for part in (metadata['tokens'], metadata['prompts'])):
+            raise ValueError('Gram cache inventory mismatch: ' + key)
+        routed_meta = metadata.get('routed_slices', {})
+        if not isinstance(routed_meta, dict) or set(routed_meta) != set(self.slices_3d):
+            raise ValueError('Gram cache inventory mismatch: ' + key)
+        expected_tensor_keys = set(self.shapes) - set(self.slices_3d)
+        for name, num_slices in self.slices_3d.items():
+            routed = routed_meta[name]
+            if (not isinstance(routed, list)
+                    or any(type(idx) is not int or not 0 <= idx < num_slices for idx in routed)
+                    or len(set(routed)) != len(routed)):
+                raise ValueError('invalid Gram cache routed slices: ' + key)
+            expected_tensor_keys.update(f'{name}__slice_{idx}' for idx in routed)
+        if set(values) != expected_tensor_keys:
             raise ValueError('Gram cache inventory mismatch: ' + key)
         stats = {}
-        for name, value in values.items():
+        for name, shape in self.shapes.items():
             tokens, prompts = metadata['tokens'][name], metadata['prompts'][name]
-            if (value.dtype != torch.float32 or tuple(value.shape) != self.shapes[name]
-                    or type(tokens) is not int or type(prompts) is not int
+            if (type(tokens) is not int or type(prompts) is not int
                     or tokens < 0 or not 0 <= prompts <= len(rows)):
                 raise ValueError('invalid Gram cache entry: ' + key)
-            stats[name] = dict(gram=value, tokens=tokens, prompts=prompts)
+            if name in self.slices_3d:
+                routed = routed_meta[name]
+                grams_per_slice = [None] * self.slices_3d[name]
+                for idx in routed:
+                    value = values[f'{name}__slice_{idx}']
+                    if value.dtype != torch.float32 or tuple(value.shape) != shape:
+                        raise ValueError('invalid Gram cache entry: ' + key)
+                    grams_per_slice[idx] = value
+                stats[name] = dict(grams_per_slice=grams_per_slice, tokens=tokens, prompts=prompts,
+                                   active_routed_slices=len(routed))
+            else:
+                value = values[name]
+                if value.dtype != torch.float32 or tuple(value.shape) != shape:
+                    raise ValueError('invalid Gram cache entry: ' + key)
+                stats[name] = dict(gram=value, tokens=tokens, prompts=prompts)
         self.counts['gram_cache_hits'] += 1
         return stats
 
@@ -85,10 +118,23 @@ class GramCache:
         path = self.path(key)
         # Both publishers use temp + fsync + atomic no-clobber link. Concurrent
         # writers must agree byte for byte. JSON commits the pair last.
-        checksum = save(path, {name: item['gram'] for name, item in stats.items()})
+        payload, routed_slices = {}, {}
+        for name, item in stats.items():
+            if name in self.slices_3d:
+                routed = []
+                for idx, gram in enumerate(item['grams_per_slice']):
+                    if gram is not None:
+                        payload[f'{name}__slice_{idx}'] = gram
+                        routed.append(idx)
+                routed_slices[name] = routed
+            else:
+                payload[name] = item['gram']
+        checksum = save(path, payload)
         metadata = dict(cache_key=key, block_name=self.block['name'], safetensors_sha256=checksum,
                         tokens={name: item['tokens'] for name, item in stats.items()},
                         prompts={name: item['prompts'] for name, item in stats.items()})
+        if routed_slices:
+            metadata['routed_slices'] = routed_slices
         write(path.with_suffix('.json'), dict(metadata, metadata_sha256=digest(metadata)))
 
 

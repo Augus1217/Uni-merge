@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -158,6 +159,41 @@ class Gemma4SupportTests(unittest.TestCase):
             self.assertEqual(pol["baseline"], method)
             self.assertIn("model.embed_audio.", pol["exclude_prefixes"])
             self.assertIn("model.audio_tower.", pol["exclude_prefixes"])
+
+    def test_text_only_base_top_level_max_position_embeddings_and_gemma4_text(self):
+        self.assertIn(("gemma4_text", ("Gemma4ForCausalLM",)), baseline.SUPPORTED_BASE_ARCHITECTURES)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            base = root / "base"
+            base.mkdir()
+            (base / "config.json").write_text(json.dumps({
+                "model_type": "qwen3_moe",
+                "architectures": ["Qwen3MoeForCausalLM"],
+                "max_position_embeddings": 32768,
+            }))
+            data = root / "data.jsonl"
+            data.write_text('{"question":"test"}\n')
+            proc = subprocess.run(
+                [sys.executable, "-B", "core/baseline.py", "plan", "--method", "invspec",
+                 "--base", str(base), "--expert", f"a={root / 'a'}", "--expert", f"b={root / 'b'}",
+                 "--data", f"a={data}", "--data", f"b={data}", "--samples-per-expert", "1",
+                 "--output", str(root / "run/model")],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            plan = json.loads(proc.stdout.splitlines()[-1])
+            self.assertEqual(plan["settings"]["max_input_tokens"], 32768)
+
+    def test_failed_stage_includes_last_40_log_lines(self):
+        script = "for i in range(45): print(f'log line {i:02d}')\nraise SystemExit(7)"
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(
+            baseline, "child", return_value=[sys.executable, "-c", script],
+        ), mock.patch.object(baseline, "emit"):
+            req = {"run": str(Path(td).resolve()), "method": "invspec"}
+            with self.assertRaisesRegex(RuntimeError, r"merge failed \(exit 7\)") as exc:
+                baseline.stage(req, "merge", "merge")
+        tail = str(exc.exception).split("\n--- merge tail ---\n")[1]
+        self.assertEqual(tail.splitlines(), [f"log line {i:02d}" for i in range(5, 45)])
 
     def test_family_classification_for_gemma4_keys(self):
         cases = {

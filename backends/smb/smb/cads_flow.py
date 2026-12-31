@@ -7,6 +7,7 @@ Supports:
 """
 from __future__ import annotations
 import math
+import os
 import statistics
 import sys
 from collections.abc import Sequence
@@ -188,6 +189,11 @@ def solve_cads_flow_layer(
         for e, w in enumerate(weights)
     ], dim=0)
     K, d_out, d_in = deltas.shape
+    stage_cpu = (
+        cfg['mode'] == 'calibflow'
+        and ((d_in >= int(os.environ.get('SMB_STAGE_GRAM_WIDTH', '8192')) and dev.type == 'cuda')
+             or os.environ.get('SMB_CADS_STAGE_CPU') == '1')
+    )
     norms_sq = finite(torch.linalg.vector_norm(deltas.flatten(1), dim=1).square(), 'delta norms').tolist()
     active_exp = [part_flags[e] and (norms_sq[e] > 1e-12) for e in range(K)]
 
@@ -197,7 +203,10 @@ def solve_cads_flow_layer(
             sg, ok = unit_trace_gram(g, dev)
         else:
             sg, ok = torch.zeros((d_in, d_in), device=dev, dtype=torch.float32), False
+        if stage_cpu:
+            sg = sg.cpu()
         S_list.append(sg); valid_gram.append(ok)
+    del sg
 
     # A zero delta with observed inputs still constrains the solution towards
     # base. An expert excluded via participating=False (e.g. untouched LoRA) or
@@ -348,6 +357,8 @@ def _energy(delta, gram):
 def _calibflow_delta(work, norms, real, valid_grams, contributing, cfg, sigma, key, *, base_norm: float = 0.0):
     """FP32 solve before adding the Base and rounding for export."""
     width = work.shape[-1]
+    dev = work.device
+    stage_cpu = any(s.device != dev for s in real) or os.environ.get('SMB_CADS_STAGE_CPU') == '1'
     k_eff = sum(contributing)
     trust_cap = float(cfg.get('trust_cap', 0.0) or 0.0)
     trust_scales = [1.0] * len(work)
@@ -366,6 +377,7 @@ def _calibflow_delta(work, norms, real, valid_grams, contributing, cfg, sigma, k
     t_eff = cfg['time_horizon'] * (width / (k_eff + lam) if cfg['dim_scaled'] else 1.) if k_eff else 0.
     grams, aligns = [], []
     for delta, norm, s, vg in zip(work, norms, real, valid_grams):
+        s = s.to(dev)
         if norm > EPS:
             p = (delta.T @ delta) / norm
         else:
@@ -375,7 +387,8 @@ def _calibflow_delta(work, norms, real, valid_grams, contributing, cfg, sigma, k
         if not math.isfinite(sn):
             raise ValueError('Non-finite specialist Gram norm')
         aligns.append(float((p * s).sum()) / (pn * sn) if (vg and pn > EPS and sn > EPS) else 0.)
-        grams.append(p)
+        grams.append(p.cpu() if stage_cpu else p)
+        del p, s
     av_aligns = [a for a, use, vg, norm in zip(aligns, contributing, valid_grams, norms) if use and vg and norm > EPS]
     average = statistics.mean(av_aligns) if av_aligns else 0.
     alphas = []
@@ -391,6 +404,9 @@ def _calibflow_delta(work, norms, real, valid_grams, contributing, cfg, sigma, k
     for p, s, alpha in zip(grams, real, alphas):
         if alpha > 0.0:
             p.mul_(1. - alpha).add_(s, alpha=alpha)
+    if stage_cpu:
+        del p, s
+        real.clear()
 
     init_mode = cfg.get('init_mode', 'sum')
     if init_mode == 'zero':
@@ -402,20 +418,22 @@ def _calibflow_delta(work, norms, real, valid_grams, contributing, cfg, sigma, k
     weights = list(map(float, contributing))
 
     def flow():
-        hessian = torch.zeros_like(grams[0])
+        hessian = work.new_zeros((width, width))
         response = torch.zeros_like(initial)
         for delta, gram, weight in zip(work, grams, weights):
+            gram = gram.to(dev)
             hessian.add_(gram, alpha=weight)
             response.addmm_(delta, gram, alpha=weight)
+            del gram
         if lam:
             # The Base target is a zero delta, so only H changes.
             hessian.add_(sigma, alpha=lam)
         return spectral_flow(hessian, response, initial, t_eff, key=key, mask_nullspace=True)
 
-    denominators = {i: max(_energy(work[i], grams[i]), EPS) for i in active}
+    denominators = {i: max(_energy(work[i], grams[i].to(dev)), EPS) for i in active}
 
     def residuals(result):
-        return [_energy(result - d, g) / denominators[i] if i in denominators else 0.
+        return [_energy(result - d, g.to(dev)) / denominators[i] if i in denominators else 0.
                 for i, (d, g) in enumerate(zip(work, grams))]
 
     result, fallback = flow() if active else (torch.zeros_like(initial), False)
@@ -559,7 +577,7 @@ def solve_cads_flow_layer_3d(
                 weights_e.append(w_e)
             g_ke = None if grams_per_slice is None else grams_per_slice[k][e]
             if g_ke is not None:
-                grams_e.append(g_ke.to(device=dev, dtype=torch.float32))
+                grams_e.append(g_ke)
                 slice_has_gram = True
             else:
                 grams_e.append(zero_gram)
@@ -573,7 +591,7 @@ def solve_cads_flow_layer_3d(
             grams_e,
             slice_cads_cfg,
             method=method,
-            general_gram=gen_e.to(device=dev, dtype=torch.float32) if gen_e is not None else None,
+            general_gram=gen_e,
             participating=slice_part,
             key=f'{key}[{e}]' if key else None,
         )

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import torch
 import torch.nn as nn
@@ -21,7 +23,7 @@ if str(ROOT / 'backends' / 'smb') not in sys.path:
 
 from core import baseline, parameter_scope, resource_probe
 from core.checkpoint_audit.checkpoints import Checkpoint, open_expert_checkpoint
-from smb import adapter, cads_flow, common, data, engine, table_blocks
+from smb import adapter, cads_flow, common, data, engine, gram_cache, table_blocks
 
 
 class _Dummy3DExperts(nn.Module):
@@ -174,6 +176,58 @@ class TestQwenMoeGeneralized(unittest.TestCase):
         self.assertEqual(archs[('qwen3_vl_moe', ('Qwen3VLMoeForConditionalGeneration',))], 'qwen3_vl_moe_vlm')
         self.assertEqual(archs[('qwen3_moe', ('Qwen3MoeForCausalLM',))], 'qwen3_moe_causal')
         self.assertEqual(archs[('qwen2_moe', ('Qwen2MoeForCausalLM',))], 'qwen2_moe_causal')
+
+    def test_gram_cache_roundtrip_3d_moe_packed_slices(self):
+        name = 'model.language_model.layers.0'
+        q_proj = f'{name}.self_attn.q_proj.weight'
+        packed = f'{name}.mlp.experts.gate_up_proj'
+        anchor = SimpleNamespace(specs={q_proj: {'shape': [8, 8]}, packed: {'shape': [4, 16, 8]}})
+        block = {'name': name, 'linear_keys': [q_proj, packed]}
+        rows = [{'id': 'row_0'}]
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            state = {
+                'config': {'base_path': str(root / 'base'), 'settings': {
+                    'dtype': 'bfloat16', 'attention': 'eager', 'max_pixels': 256, 'max_input_tokens': 64,
+                    'invspec': {'anchor_mode': 'anchor', 'anchor_model': str(root / 'base'),
+                                'gram_cache_dir': str(root / 'grams'), 'gram_mode': 'paper_prompt_norm',
+                                'max_positions_per_prompt': 32},
+                }},
+                'encoded': {'row_0': {'sha256': 'input'}},
+                'sources': [{'weight_sha256': 'carrier'}],
+            }
+            cache = gram_cache.GramCache(state, block, anchor)
+            self.assertIsNone(cache.load(rows))
+            q_gram = torch.eye(8)
+            slice_0, slice_2 = 2 * q_gram, 3 * q_gram
+            cache.store(rows, {
+                q_proj: dict(gram=q_gram, tokens=12, prompts=1),
+                packed: dict(grams_per_slice=[slice_0, None, slice_2, None], tokens=8, prompts=1),
+            })
+            loaded = cache.load(rows)
+            self.assertEqual(cache.counts, {'gram_cache_hits': 1, 'gram_cache_misses': 1})
+            self.assertTrue(torch.equal(loaded[q_proj]['gram'], q_gram))
+            item = loaded[packed]
+            self.assertEqual((item['tokens'], item['prompts'], item['active_routed_slices']), (8, 1, 2))
+            slices = item['grams_per_slice']
+            self.assertEqual(len(slices), 4)
+            self.assertTrue(torch.equal(slices[0], slice_0))
+            self.assertIsNone(slices[1])
+            self.assertTrue(torch.equal(slices[2], slice_2))
+            self.assertIsNone(slices[3])
+
+    def test_wide_layer_workspace_staging_threshold(self):
+        out, width, k = 16, 32, 3
+        key = 'model.layers.0.self_attn.q_proj.weight'
+        reader = SimpleNamespace(config={}, specs={key: {'shape': [out, width], 'dtype': 'BF16'}})
+        cfg = {'experts': [{}] * k, 'samples_per_domain': 1, 'settings': {'max_input_tokens': 64},
+               'parameter_scope_policy': parameter_scope.preset('qwen-moe', 'invspec')}
+        with patch.dict(os.environ):
+            for threshold, d_sl, g_sl in ((width, k + 6, 10), (width + 1, 3*k + 6, 3*k + 8)):
+                with self.subTest(threshold=threshold):
+                    os.environ['SMB_STAGE_GRAM_WIDTH'] = str(threshold)
+                    _, estimates = resource_probe.cads_memory(cfg, reader)
+                    self.assertEqual(estimates['workspace_bytes'], 4 * (d_sl*out*width + g_sl*width**2))
 
     def test_qwen35_moe_vlm_inventory_collect_and_calibflow(self):
         torch.manual_seed(7)

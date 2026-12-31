@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -172,6 +174,71 @@ class InvSpecMathContracts(unittest.TestCase):
         rel0 = float((out_3d[0].float() - out_2d_0.float()).norm() / out_2d_0.float().norm().clamp_min(1e-8))
         self.assertLess(rel0, 2e-3)
         self.assertTrue(bool(torch.isfinite(out_3d).all()))
+
+    def test_norm_guard_opposing_and_many_clones_invariance(self):
+        import torch
+        from smb.invspec import solve_invspec_layer
+
+        base = torch.zeros(4, 4)
+        d1, tiny = torch.zeros_like(base), torch.zeros_like(base)
+        d1[0, 0], tiny[1, 1] = 0.12, 1e-4
+        opposing = [d1, -0.99 * d1]
+        identity = torch.eye(4)
+        grams = [torch.diag(torch.tensor([1., 0., 0., 0.])), identity]
+        cfg = {'tikhonov_tau': 0., 'max_dstar_ratio': 12.}
+        _, pair_info = solve_invspec_layer(base, opposing, grams, cfg)
+        self.assertGreater(pair_info['d_star_norm'], 12. * torch.stack(opposing).mean(0).norm().item())
+        single, single_info = solve_invspec_layer(base, opposing + [tiny], grams + [identity], cfg)
+        cloned, cloned_info = solve_invspec_layer(
+            base, opposing + [tiny.clone() for _ in range(50)], grams + [identity] * 50, cfg,
+        )
+        torch.testing.assert_close(single.float(), cloned.float(), rtol=0, atol=1e-5)
+        self.assertAlmostEqual(single_info['dstar_vs_mean'], cloned_info['dstar_vs_mean'], places=4)
+
+    def test_2d_3d_parity_on_mixed_routed_unrouted_grams(self):
+        import torch
+        from smb.invspec import solve_invspec_layer, solve_invspec_layer_3d
+
+        generator = torch.Generator().manual_seed(23)
+        base = torch.zeros(12, 16)
+        experts = [torch.randn(base.shape, generator=generator) * 0.04 for _ in range(2)]
+        samples = torch.randn(10, base.shape[-1], generator=generator)
+        g1 = samples.T @ samples
+        for project_proxy in (False, True):
+            for override in (None, 1.0):
+                with self.subTest(project_proxy=project_proxy, alpha_override=override):
+                    cfg = {'project_proxy': project_proxy, 'alpha_override': override}
+                    out2d, info2d = solve_invspec_layer(base, experts, [g1, None], cfg)
+                    out3d, _ = solve_invspec_layer_3d(base[None], [w[None] for w in experts], [[g1], [None]], cfg)
+                    self.assertAlmostEqual(info2d['alphas'][0], 0.42 if override is None else override)
+                    self.assertEqual(info2d['alphas'][1], 0.0)
+                    rel = (out2d.float() - out3d[0].float()).norm() / out2d.float().norm()
+                    self.assertLess(rel.item(), 2e-3)
+
+    def test_stage_cpu_equivalence(self):
+        import torch
+        from smb.invspec import solve_invspec_layer
+
+        generator = torch.Generator().manual_seed(29)
+        base = torch.randn(64, 64, generator=generator) * 0.03
+        experts = [base + torch.randn(64, 4, generator=generator)
+                   @ torch.randn(4, 64, generator=generator) * 0.03 for _ in range(3)]
+        experts.append(experts[1].clone())
+        samples = [torch.randn(20, 64, generator=generator) for _ in range(4)]
+        g1, g2, g3, general = [x.T @ x for x in samples]
+        cfg = {'lambda_gen': 1.0, 'general_data': 'general.jsonl'}
+        for specialist_grams in ([g1, g3, g2, g3], [g1, None, g2, None]):
+            with self.subTest(valid_grams=[g is not None for g in specialist_grams]):
+                with patch.dict(os.environ, SMB_INVSPEC_STAGE_CPU='0'):
+                    standard, expected = solve_invspec_layer(base, experts, specialist_grams, cfg,
+                                                             general_gram=general)
+                with patch.dict(os.environ, SMB_INVSPEC_STAGE_CPU='1'):
+                    staged, actual = solve_invspec_layer(base, experts, specialist_grams, cfg,
+                                                         general_gram=general)
+                torch.testing.assert_close(staged.float(), standard.float(), rtol=0, atol=1e-3)
+                for key in ('weights', 'alphas', 'd_star_norm', 'gen_vs_mean'):
+                    torch.testing.assert_close(torch.as_tensor(actual[key]), torch.as_tensor(expected[key]),
+                                               rtol=0, atol=2e-5, msg=key)
 
     def test_conorm_1d_anchored_formula(self):
         import torch

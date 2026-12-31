@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 import io
 import json
 import math
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -102,6 +103,22 @@ class Solver(unittest.TestCase):
         result, info = cf.solve_cads_flow_layer(zero, [eye], [eye], cfg, general_gram=eye)
         self.assertLess(result.norm(), eye.norm())
         self.assertLess(info['gen_damping_ratio'], 1.)
+
+    def test_stage_cpu_equivalence(self):
+        generator = torch.Generator().manual_seed(41)
+        base = torch.randn(12, 16, generator=generator) * 0.03
+        weights = [base + torch.randn(base.shape, generator=generator) * 0.03 for _ in range(3)]
+        samples = [torch.randn(8, base.shape[-1], generator=generator) for _ in range(4)]
+        g1, g2, g3, general = [x.T @ x for x in samples]
+        cfg = dict(lambda_gen=1., general_data='general.jsonl', reweight_mode='smooth_tanh')
+        with patch.dict(os.environ, SMB_CADS_STAGE_CPU='0'):
+            standard, expected = cf.solve_cads_flow_layer(base, weights, [g1, g2, g3], cfg,
+                                                          method='calibflow', general_gram=general)
+        with patch.dict(os.environ, SMB_CADS_STAGE_CPU='1'):
+            staged, actual = cf.solve_cads_flow_layer(base, weights, [g1, g2, g3], cfg,
+                                                      method='calibflow', general_gram=general)
+        torch.testing.assert_close(staged.float(), standard.float(), rtol=0, atol=1e-3)
+        self.assertEqual(actual, expected)
 
     def test_settings_validation(self):
         for bad in ({'lambda_gen': x} for x in (-1, float('nan'), float('inf'), 1)):
