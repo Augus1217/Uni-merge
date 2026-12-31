@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Uni-merge is an open-source training-free model merging toolkit. Explore the public expert radar, released checkpoints, verified evaluation results, and merging algorithms.">
+<meta name="description" content="Uni-merge is an open-source training-free model merging toolkit. Explore 10 open-weight merged models, 19 solvers, MergeBench-VL, dual agent skills, and the public expert radar.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Uni-merge · Standing on Open Giants. Zero Retraining.">
+<meta property="og:description" content="Open-source training-free model merging framework: 10 merged LLM/MLLM checkpoints (+ GGUF), 19 solvers (CalibFlow, ModuleFit, InvSpec, PythaFold), MergeBench-VL &amp; 6-Gate Pre-Merge Audit.">
+<meta property="og:url" content="https://www.inclusion-ai.org/Uni-merge/">
+<meta property="og:image" content="https://www.inclusion-ai.org/Uni-merge/assets/unimerge-logo.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#E8F3FF">
 <link rel="icon" type="image/png" href="assets/unimerge-logo.png">
 <link rel="apple-touch-icon" href="assets/unimerge-logo.png">
@@ -1385,6 +1391,558 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 .motion-paused :is(.hero-aurora i,.core-aura,.core-ring-1,.core-ring-2,.beam-anim,#core-ripple,.hf-live-dot),
 .radar-paused .radar-scanner * { animation-play-state:paused; }
 </style>
+<style id="uni-editorial">
+/* Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ */
+@font-face{font-family:InterUM;src:url('assets/fonts/inter-var.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root {
+ --sans:InterUM,Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;
+ --display:var(--sans);--indigo:#102654;--ink:#0c2044;--ink-2:#203653;--muted:#304563;--ink-4:#354d69;
+ --paper:#fff;--paper-alt:#f2f6fb;--surface-soft:#eff4fa;--indigo-soft:#e9f1ff;
+ --line:#c9d7e7;--line-strong:#8ba1c1;--teal:#008f80;--teal-deep:#006c62;--teal-soft:#def7f1;
+ --shadow:0 4px 16px #17396409,0 1px 3px #19346108;--shadow-hover:0 7px 22px #18386212,0 1px 5px #17376108;
+ --mllm-general:#0F978F;--mllm-vertical:#0B7872;--llm-general:#354BAB;--llm-vertical:#1D3078;
+ --brand-grad:linear-gradient(105deg,#1D3078 4%,#354BAB 44%,#0D968E 82%,#2ACDBD 100%);
+}
+main section:not(.hero),footer{letter-spacing:-.012em}
+footer .brand{gap:7px;font-size:22px;letter-spacing:-.04em;font-weight:725;color:#102751}
+#releases{border-top:0}
+:where(main section:not(.hero),footer) .button,:where(main section:not(.hero),footer) .button.btn-gh{color:#163361;border-color:#aec1d8;letter-spacing:-.01em;font-weight:595}
+:where(main section:not(.hero),footer) .button.primary,:where(main section:not(.hero),footer) .button.btn-hf{color:#fff;background:#142f70;border-color:#142f70;box-shadow:0 3px 8px #13326918}
+:where(main section:not(.hero),footer) .button.primary:hover,:where(main section:not(.hero),footer) .button.btn-hf:hover{color:#fff;background:#214ba5;border-color:#214ba5}
+
+/* Preserve the upstream masthead, actions, and counters. */
+.topbar{background-color:rgba(255,255,255,.95);border-bottom-color:#d5e1ee}
+.navlinks a:not(.active){color:#173156}
+.hero{
+ background:radial-gradient(ellipse 40% 72% at 15% 50%,#d2e6ff8a,transparent),
+ radial-gradient(ellipse 53% 87% at -9% 80%,#b6d3ff,transparent 82%),
+ radial-gradient(ellipse 55% 76% at 99% 22%,#b9f0e6c2,transparent),
+ radial-gradient(ellipse 37% 57% at 106% 83%,#d7f5ee,transparent),
+ linear-gradient(118deg,#edf5ff,#fbffff 48%,#ebfaf7);
+}
+
+.hero-aurora i:nth-child(1){background:radial-gradient(closest-side,#08b49a13,transparent)}
+.hero-aurora i:nth-child(2){background:radial-gradient(closest-side,#0ab2d414,transparent)}
+.hero-aurora i:nth-child(3){background:radial-gradient(closest-side,#458aff12,transparent)}
+#hero-title,.hero-wordmark .wm-name{color:#0d214b}
+.grad-text{background-image:linear-gradient(112deg,#26449d,#007990 56%,#008571)}
+.hero .lead,.hero .legend,.hero .mobile-hint,.hero-kpi .kpi-sub,.hero-kpi .kpi-ext{color:#203653}
+.hero .hero-pill,.hero .stage-label{color:var(--teal-deep)}
+.hero .hero-kpi{background-color:#ffffffed;border-color:#c0d1e5}
+.hero-kpi:hover{border-color:#85aed8}
+/* Retain the same pairs when the original four links wrap on narrow screens. */
+@media(max-width:709px){
+ .hero-actions{display:grid;grid-template-columns:repeat(2,max-content);align-items:stretch}
+}
+@media(max-width:384px){
+ .hero-actions{width:100%;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero-actions .button{font-size:clamp(12px,3.55vw,13.5px);padding-inline:4px;gap:4px}
+ .hero-kpi.is-hf{gap:4px;padding-inline:5px}
+ .hero-kpi .kpi-sub{white-space:nowrap}
+ .hero-kpi .kpi-pair{gap:4px}
+}
+@media(max-width:350px){
+ .topbar .brand{font-size:16px;gap:5px}
+ .topbar .nav-actions .btn-gh{padding-inline:6px;gap:4px}
+ .topbar .nav-actions .lang-switch button{min-width:26px;padding-inline:5px}
+ .hero-kpi strong{font-size:19px}
+}
+
+/* The four streams use the same task groups on desktop and mobile. */
+.topology .panel-head,.topology-foot .legend{display:none}
+.hero{padding-bottom:5px}
+.topology{letter-spacing:-.012em}
+.topology{margin:clamp(16px,1.45vw,24px) 0 0;background:none;border:0;padding:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;overflow:visible}
+.topology-scroll{overflow:visible}
+#heroFusionSvg{min-width:0;overflow:visible;letter-spacing:-.019em}
+#heroFusionSvg .fusion-node{outline:none}
+#heroFusionSvg .fusion-node:is(:hover,:focus-visible,.active) rect.node-outline {stroke:none;fill:currentColor;fill-opacity:.11}
+#heroFusionSvg .fusion-node:focus-visible rect.node-outline{stroke:currentColor;stroke-width:1.35}
+#heroFusionSvg .fusion-category.active .quad-bg{stroke-opacity:.95;stroke-width:1.4}
+#heroFusionSvg .outbox a:hover rect[fill="transparent"],#heroFusionSvg .outbox a:focus-visible rect[fill="transparent"]{fill:#ebf3ff}
+#heroFusionSvg .outbox a:hover rect[fill="#152f70"]{fill:#2252ab}
+#heroFusionSvg .silk{transition:opacity .22s}
+#heroFusionSvg .silk:has(+ .task-flow.inactive){opacity:.45}
+#heroFusionSvg .task-flow.active{filter:drop-shadow(0 0 4px currentColor);stroke-width:2.9}
+.topology-foot{margin:0;border:0;padding:10px 0 20px;align-items:flex-start;justify-content:center;text-align:center}
+.topology-foot .diagram-caption{background:transparent;border:0;padding:0;margin:0;line-height:1.5;color:#223e60;font-family:var(--sans);font-size:13px;font-weight:495}
+.diagram-caption:not(.picked)::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23223e60' stroke-width='1.75' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='m10 10 10 4-4 2-2 4zM3 4l3 3M11 2v4M2 12h4M16 7l2-2M5 18l2-2'/%3E%3C/svg%3E")}
+
+@media(max-width:849px){
+ #heroFusionSvg{max-width:460px;margin:auto}
+ .topology-foot{padding:12px 0 20px;min-height:72px}
+}
+@media(max-width:660px){
+ .topology{margin-top:16px}
+ .topology-foot:has(.picked){position:sticky;bottom:8px;z-index:4}
+ .topology-foot .diagram-caption.picked{padding:10px 13px;text-align:left;background:white;box-shadow:0 4px 20px #132f601c;border:1px solid #bfd3e6;border-radius:10px}
+}
+
+/* Shared rhythm for the release, results and documentation sections. */
+main section:not(.hero){padding-block:clamp(50px,5vw,80px);scroll-margin-top:0}
+main section:not(.hero) .wrap{width:min(1168px,calc(100% - 72px))}
+.section-head{margin-bottom:28px;gap:16px}
+.section-head .eyebrow,.eyebrow{font-size:12px;font-weight:690;letter-spacing:.105em}
+.eyebrow .idx{font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.035em}
+.eyebrow .idx::after{opacity:.8}
+.section-head h2{font-weight:705;letter-spacing:-.046em;font-size:clamp(29px,2.85vw,39px);text-wrap:balance}
+.section-head p:not(.eyebrow){font-size:16px;font-weight:465;line-height:1.55;letter-spacing:-.014em;max-width:84ch;text-wrap:pretty}
+#models{background:linear-gradient(123deg,#eaf2ff,#f2f7ff 47%,#e7f8f6);border-color:#cfdded}
+#research{background:linear-gradient(180deg,#ECF7F4 0%,#F5F8F6 100%);border-block:1px solid #DAEAE5}
+#releases{padding-block:clamp(34px,3.6vw,50px)}
+#releases .section-head{margin-bottom:12px}
+.cards{gap:20px}
+.release-grid{gap:12px}
+.model-card,.agent-workflow,.qs-stage,.explorer{border-color:#bdcfe4;box-shadow:0 4px 14px #18407408,0 1px 2px #15386206;background-clip:padding-box}
+.release-card{padding:15px 18px 13px;border-color:rgba(22,36,90,.11);box-shadow:0 4px 14px #18407408,0 1px 2px #15386206;background-clip:padding-box;--tone:#214bb2;--wash:#e8f0ff}
+.release-card[data-category="methods"]{--tone:#0064a9;--wash:#e3f4ff}
+.release-card[data-category="toolkit"]{--tone:#006e62;--wash:#def7f1}
+.release-card[data-category="benchmark"]{--tone:#2B4FA6;--wash:#EBF1FE}
+.release-card::before,.release-card::after,.model-card::before,.model-card::after{display:none}
+.release-card.is-spotlight{border-color:rgba(37,99,235,.32);transform:none;box-shadow:var(--shadow)}
+.rel-head{margin-bottom:6px}
+.rel-badge{border:0;background:var(--wash);color:var(--tone);padding:3.5px 8px;font:665 11px/1.2 var(--sans);letter-spacing:.045em;border-radius:6px}
+.rel-new{color:#006c61;font:680 11px var(--sans);background:transparent;animation:none;border:0}
+.rel-new::before{content:"";width:5.5px;height:5.5px;border-radius:50%;background:#00a884}
+.release-card h3{font-weight:675;font-size:16px;line-height:1.28;letter-spacing:-.022em}
+.release-card ul{font-size:13px;line-height:1.46;font-weight:450;padding-left:16px;margin:7px 0 10px}
+.release-card li+li{margin-top:3.5px}
+.release-card li::marker{color:var(--tone)}
+.release-card strong{font-weight:645}
+.rel-pill,.rel-pill.is-blue{font:620 1em/1.35 var(--sans);color:#15449c;background:none;padding:0;border:0;letter-spacing:-.01em}
+.rel-pill:not(.is-blue){color:#007165}
+.release-card .release-links{padding-top:8px;border-color:rgba(22,36,90,.08)}
+.release-links{gap:6px 14px;font-size:12.8px;letter-spacing:-.01em;font-weight:570}
+.release-links .button{padding:0;color:#164694;background:none;border:none;border-radius:0;box-shadow:none;font-size:12.8px;font-weight:570}
+.release-links .button:hover{background:none;color:#07348d;text-decoration:underline}
+.release-live-pill{font:565 12.5px/1.3 var(--sans);box-shadow:none;color:#006c60;border:0;padding:4px 0;background:transparent}
+.release-pulse-track{border:0;box-shadow:none;background:#f1f6fd;border-radius:10px;padding:9px 14px;margin-bottom:12px;gap:8px}
+.release-pulse-track::before,.rp-beam{display:none}
+.rp-wire{max-width:none}
+.rp-kicker{font:670 11px/1.3 var(--sans);letter-spacing:.06em}
+.rp-node{font-family:var(--sans);font-size:12px;letter-spacing:-.01em;border:0;background:transparent;padding:2px 4px;animation:none;box-shadow:none}
+.rp-node.is-live{font-size:11.5px;box-shadow:none;border-radius:6px;background:#0d386e;padding:4px 9px}
+.rp-node.is-gguf{background:none;color:var(--teal-deep)}
+
+/* Compare model series and checkpoints. */
+.series-select,.series-setting-grid{padding:0;border:0;background:transparent}
+#models .series-select{gap:16px;margin:0 0 19px}
+.series-select :is(label,.series-count),.series-select .series-count{font:600 14px/1.4 var(--sans);letter-spacing:-.015em}
+.series-select select,.radar-controls select{font-family:var(--sans);font-weight:540;font-size:14px;letter-spacing:-.012em;padding:9px 12px;color:var(--indigo);border-color:#9fb7d2}
+.series-setting-grid{margin:0 0 24px;gap:12px;grid-template-columns:1.15fr 1fr}
+.series-setting-grid>div{padding:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px}
+.series-setting-grid>div+div{border:0}
+.setting-label{font:505 13.5px var(--sans);margin:0;color:var(--muted)}
+.setting-value{font-size:14px;font-weight:615;letter-spacing:-.012em}
+.model-card{padding:23px 24px 20px;gap:17px}
+.model-card.active{background:#fff;border-color:#4172ce;box-shadow:0 0 0 .5px #4172ce,0 5px 14px #1744870b}
+.model-card:hover{border-color:#4774bd}
+.model-top{gap:13px}
+.model-size,.model-card.active .model-size{border:0;background:#e9effe;color:#1944a7;font:700 17px/1 var(--sans);letter-spacing:-.028em;width:46px;height:46px;border-radius:12px}
+.model-card.active .model-size{background:#173c91;color:white}
+.one-col .model-size{width:auto;font-size:14px}
+.model-card h3{font-size:clamp(15px,1.32vw,17.5px);font-weight:655;letter-spacing:-.027em;white-space:normal;overflow-wrap:anywhere}
+.model-card .base-line{font-size:13px;line-height:1.5;font-weight:495;margin-top:4px;letter-spacing:-.011em}
+.model-card .base-line a{color:#204f99}
+.big-stat{border:0;background:none;padding:0;gap:8px;flex-wrap:wrap}
+.big-stat strong{font:675 30px/1.2 var(--sans);letter-spacing:-.043em;font-variant-numeric:tabular-nums;color:#00776a}
+.big-stat .gain-main{gap:8px}
+.big-stat .gain-main span{font:515 13.5px var(--sans);color:#263d5e}
+.big-stat .gain-pill{font:565 12.5px/1.3 var(--sans);letter-spacing:-.01em;background:#e0f7ef;color:#006152;border:none;border-radius:6px;padding:5px 8px}
+.card-gains-grid{gap:24px}
+.gain-col,.gain-col.is-spec{background:none;border:0;padding:0;border-radius:0;gap:10px}
+.gain-col-head,.gain-col.is-spec .gain-col-head{font:650 11.5px/1.35 var(--sans);letter-spacing:.06em;color:#1b4594}
+.gain-col:first-child .gain-col-head{color:#006b62}
+.gain-rows{gap:11px}
+.gain-rows li{gap:6px;font-size:13.5px}
+.gain-rows .g-name{font-weight:520;color:var(--ink-2)}
+.gain-rows .g-val{font:630 13px/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.gain-col.is-spec .g-rows .g-val{color:#214ca6}
+.gain-rows .g-arrow{display:none}
+.g-bar{height:4.5px;background:#dcefeb}
+.g-bar i{background:#009a8a}
+.gain-col.is-spec .g-bar{background:#e1ebfa}
+.gain-col.is-spec .g-bar i{background:#3265d9}
+.model-actions,.model-actions.has-gguf{display:flex;gap:14px;align-items:center;padding-top:2px}
+.model-actions .button{min-height:37px;font-size:13px;font-weight:595;padding:7px 14px}
+.model-actions .button.btn-hf{color:#173b86;border:0;background:#edf2ff;box-shadow:none}
+.model-actions .button.btn-hf:hover{background:#dce9ff}
+.model-actions .button.btn-gguf{border:none;color:#126e68;background:none;padding-inline:1px}
+.model-actions .button.btn-gguf:hover{color:#00564f;text-decoration:underline}
+.model-actions [data-inspect]{margin-left:auto;border-color:#aabfdc}
+.model-card.active [data-inspect]{color:white;border-color:#142f70;background:#142f70}
+.model-card.active [data-inspect]:hover{background:#204ba3}
+.models-eval-block{margin-top:44px;padding-top:32px;border-color:#bacbe1}
+#eval-series-name{font:675 23px/1.25 var(--sans);letter-spacing:-.035em}
+.segment:not(.lang-switch){border-color:#b2c6de;background:#e7effb}
+.segment:not(.lang-switch) button{font:610 13px/1.4 var(--sans);letter-spacing:-.01em}
+.tabs{padding:0 8px}
+.tabs button{font:585 13px/1.4 var(--sans);padding:13px 12px;letter-spacing:-.01em}
+.chart-card{padding:20px}
+.chart-title{font-size:15px;letter-spacing:-.018em;font-weight:655}
+.chart-sub,.chart-card .legend,.note,.definitions p{font:465 12.5px/1.48 var(--sans)}
+.chart-card .legend{margin-bottom:8px;font-weight:530}
+.chart-card .legend i.base{background:#8ba2c2}
+.chart-card svg text.metric{font-family:var(--sans)}
+.chart-card svg rect[fill="#C4CBD9"]{fill:#8ba2c2}
+.chart-card svg text[fill="#6A7287"]{fill:#2c4666;font-weight:540}
+.chart-card svg text[fill="#0B7A70"]{fill:#00685e}
+.chart-card svg line{stroke:#dae3ee}
+.chart-scroll svg{min-width:500px}
+.definitions{border:none;background:transparent;margin:22px 0;gap:24px;padding:0}
+.definitions h3{font:650 14px var(--sans);margin-bottom:6px}
+table,table td.num{font-family:var(--sans);font-size:13px;font-variant-numeric:tabular-nums}
+table th,thead th{letter-spacing:.02em;color:#223e62}
+/* Keep the original diagrams, improve their small labels and surrounding space. */
+.aw-step,.qs-profile,.qs-flow,.qs-stat{border-color:#b9cce2}
+.aw-head,.qs-prof-head{border-color:#cfdeee}
+.tk-node-title,.rb-node-title,.rb-method-top strong,.aw-step-title{font-size:13.5px;font-weight:655}
+.tk-node-sub,.rb-node-sub,.rb-method-mech,.rb-core-titles span,.rb-tab-sub,.rb-bb-foot,.tk-step-pill,.evolve-step,.tk-auto-pill,.rb-auto-pill,.rb-foot-arxiv,.aw-state,.rb-core-pill,.rb-mtag,.rb-kpi,.qs-prof-tag,.qs-step-badge{font:560 12px/1.4 var(--sans);letter-spacing:-.01em}
+.tk-tab,.rb-tab{font-weight:615;font-size:14px}
+.tk-auto-pill,.rb-auto-pill,.rb-core-pill,.rb-tab[aria-pressed="true"] .rb-tab-sub,#qs-flow-live,#qs-specs a{color:#00665b}
+.tk-body{padding:16px 20px 14px}
+.rb-foot-left,.aw-step-desc,.qs-stat,#qs-specs,#qs-tip,#qs-best-text,.radar-base,.radar-note,.radar-benchmarks,.radar-stat,.radar-count,.radar-stat span,footer .footer-note{font:475 13px/1.52 var(--sans);letter-spacing:-.01em;color:var(--ink-2)}
+.aw-step{padding:15px}
+.aw-step-desc{margin-top:6px}
+.aw-badge{color:var(--muted)}
+#qs-tabs small{font-size:12px}
+#qs-flow-svg .qs-secondary,#qs-flow-svg [fill="#475569"]{fill:#213953}
+#qs-flow-svg :is(text,tspan)[fill="#0D9488" i]{fill:#006759}
+#qs-flow-svg rect[stroke-opacity=".46"]{stroke-opacity:.68}
+.qs-prof-kicker,.qs-prof-tag{font-family:var(--sans);font-size:11.5px}
+#radar.glacier{background:linear-gradient(115deg,#e9f3ff,#eefbf9)}
+#radar.glacier::before{height:1px;background:#ccdfed}
+#radar.glacier :is(.radar-summary-bar,.radar-panel,.radar-card,.table-scroll){border-color:#bbcee4}
+#radar.glacier #radar-metrics{font-weight:520;font-size:14px;color:#1c375c}
+#radar.glacier #radar-metrics strong{font:680 25px/1.2 var(--sans);letter-spacing:-.035em}
+footer{background:white;color:#1b3657;border-color:#d7e2ef}
+footer a{color:var(--teal-deep)}
+@media(max-width:1100px){
+ .model-card,.release-card{padding:18px}.cards,.release-grid{gap:15px}
+ .card-gains-grid{gap:16px}
+ .model-actions,.model-actions.has-gguf{gap:8px}
+ .tk-node-sub,.rb-node-sub,.rb-method-mech,.rb-tab-sub{font-size:11px}
+ .series-setting-grid{grid-template-columns:1fr}
+ .rp-kicker{display:none}
+}
+@media(max-width:950px){
+ .cards.four-cols,.release-grid{grid-template-columns:minmax(0,1fr)}
+ .series-select{flex-wrap:wrap}
+ .section-head p:not(.eyebrow){font-size:15px}
+ .rb-core-pill,.tk-auto-pill,.rb-auto-pill{font-size:11px}
+}
+@media(max-width:800px){
+ main section:not(.hero) .wrap{width:calc(100% - 40px)}
+ .section-head{gap:14px;margin-bottom:21px}
+ .rp-node{font-size:11.5px}
+ .definitions{gap:15px}
+ .release-pulse-track{flex-wrap:wrap;gap:7px}
+ .tk-body,.rb-body{padding-block:18px}
+}
+@media(max-width:660px){
+ main section:not(.hero) .wrap{width:calc(100% - 28px)}
+ main section:not(.hero){padding-block:38px}
+ .section-head h2{font-size:27px}
+ .section-head p:not(.eyebrow){font-size:14px}
+ .hero+.section-head,.section-head .eyebrow{margin-bottom:6px}
+ .section-head .button{font-size:13px}
+ .release-card{padding:17px}
+ .release-card h3{font-size:17px}
+ .release-card ul{font-size:13.5px}
+ .release-links{gap:10px;font-size:12.5px}
+ .release-live-pill{padding:0}
+ .release-pulse-track{padding:10px;display:flex}
+ .rp-wire{display:none}
+ .rp-node{font-size:11.5px;padding:3px 5px}
+ #models .series-select{gap:10px}
+ .series-select select{order:3;width:100%;font-size:13px}
+ .series-select .series-count,.series-select label{font-size:12px}
+ .series-setting-grid{margin-bottom:17px}
+ .series-setting-grid>div{gap:3px 10px}
+ .setting-label,.setting-value{font-size:13px}
+ .setting-label{min-width:74px}
+ .model-card{gap:15px;padding:16px}
+ .model-card h3{font-size:15px}
+ .model-top{gap:9px}
+ .model-size{width:40px;height:40px;font-size:15px}
+ .model-card .base-line{font-size:12px}
+ .big-stat strong{font-size:26px}
+ .big-stat .gain-pill,.big-stat .gain-main span{font-size:12px}
+ .gain-rows li,.gain-rows .g-val{font-size:12px}
+ .model-actions .button,.model-actions.has-gguf .button{padding-inline:8px;font-size:12px}
+ .model-actions.has-gguf .button.btn-gguf{padding-inline:0}
+ .chart-card{padding:16px}
+ .tk-tab,.rb-tab{font-size:13px}
+ .aw-step{padding:12px}
+ .scale-control,.segment#qs-tabs{max-width:100%}
+}
+@media(max-width:359px){
+ .model-card{padding:13px}.card-gains-grid{gap:12px}
+ .model-actions.has-gguf{gap:5px}
+ .model-actions.has-gguf .button{font-size:11.5px;padding-inline:6px}
+ .gain-col-head,.gain-col.is-spec .gain-col-head{font-size:10.5px}
+}
+.rb-method-mech,.rb-node-title,.rb-node-sub,.tk-node-title,.tk-node-sub{white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+.model-card h3{text-wrap:balance}
+.series-select select{max-width:100%}
+@media(max-width:620px){
+ .series-setting-grid>div{display:grid;grid-template-columns:87px minmax(0,1fr);gap:5px 7px}
+ .series-setting-grid{gap:9px}
+ .setting-label,.setting-value{line-height:1.47}
+ .setting-value{font-weight:550}
+ .rb-method-row{align-items:flex-start;flex-direction:column;gap:9px;padding:12px}
+ .rb-method-links a{font:600 12px var(--sans);min-height:26px;display:inline-flex;align-items:center;background:#f0f6ff}
+ .rb-method-mech{font-size:12px;margin-top:2px}
+ .rb-method-row::before{display:none}
+ .rb-core-head{flex-wrap:wrap}
+ .rb-core-titles{flex:auto;flex-basis:120px}
+ .rb-core-pill{margin-left:0}
+ .model-card h3{line-height:1.35}
+ .qs-step #qs-tabs button{white-space:normal;font-size:clamp(10px,2.88vw,12.5px)}
+ .qs-step #qs-tabs small{display:none}
+ .segment.scale-control{overflow:clip}
+}
+.scale-control{overflow:clip}
+.model-card[data-model-card="35B-A3B"] .model-size{width:auto;padding:0 12px;font-size:15px;white-space:nowrap}
+@media(max-width:620px){
+ .model-card[data-model-card="35B-A3B"] .model-size{width:46px;white-space:normal;line-height:1.15;padding:0 4px;font-size:13.5px;text-align:center}
+}
+
+/* Toolkit & Research: whisper-soft translucent borders + commanding flagship Toolkit centerpiece */
+#toolkit,#research{--line:rgba(22,36,90,.11);--line-strong:rgba(22,36,90,.18)}
+#toolkit .tk-unified,#research .rb-unified{border-color:rgba(22,36,90,.10)}
+#toolkit .tk-node,#research .rb-node{border-color:rgba(22,36,90,.10)}
+#toolkit .tk-bar,#toolkit .tk-foot,#research .rb-bar,#research .rb-foot{border-color:rgba(22,36,90,.08)}
+#research .rb-center{border-color:color-mix(in srgb,var(--rb-accent) 22%,rgba(22,36,90,.10))}
+#research .rb-domain-strip{border-color:rgba(22,36,90,.09)}
+#toolkit .tk-foot .button:not(.primary):not(.btn-hf),#research .rb-foot-arxiv{border-color:rgba(22,36,90,.14)}
+#toolkit .tk-tab[aria-pressed="true"]{background:linear-gradient(135deg,#EEF3FF,#E8FAF7);border-color:rgba(53,75,171,.26);color:#102654;font-weight:700;box-shadow:0 3px 10px -6px rgba(29,48,120,.26)}
+#toolkit .tk-body{padding:16px 18px 15px}
+#toolkit .tk-node{position:relative;overflow:hidden;height:auto;min-height:74px;padding:10px 13px;gap:12px;border-radius:13px;box-shadow:0 3px 12px -8px rgba(29,48,120,.14)}
+#toolkit .tk-node::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:rgba(53,75,171,.36);transition:background .22s}
+#toolkit .tk-col-out .tk-node::before{background:rgba(13,150,142,.42)}
+#toolkit .tk-node:hover::before{background:#354BAB}
+#toolkit .tk-col-out .tk-node:hover::before{background:#0D968E}
+#toolkit .tk-ico{width:40px;height:40px;border-radius:11px;background:linear-gradient(145deg,#EEF3FF,#E0E9FF);border:1px solid rgba(53,75,171,.15);color:#2D469F}
+#toolkit .tk-col-out .tk-ico{background:linear-gradient(145deg,#E7FAF7,#D3F5F0);border-color:rgba(13,150,142,.18);color:#0B857D}
+#toolkit .tk-ico svg{width:20px;height:20px}
+#toolkit .tk-node-title{font-size:14px;font-weight:700;color:#102654}
+#toolkit .tk-node-sub{font-size:12px;color:#3E5470;line-height:1.35}
+#toolkit .tk-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px 16px 13px;border-radius:16px;background:radial-gradient(280px 160px at 50% 24%,rgba(28,177,167,.12),transparent 72%),linear-gradient(180deg,rgba(255,255,255,.97),rgba(245,249,255,.95));border:1px solid color-mix(in srgb,var(--tk-accent) 22%,rgba(22,36,90,.09));box-shadow:0 10px 28px -16px rgba(29,48,120,.20)}
+#toolkit .tk-orbit-wrap{width:116px;height:116px}
+#toolkit .tk-orbit-svg{width:116px;height:116px}
+#toolkit .tk-orbit-core{width:76px;height:76px;border-width:2px;border-color:rgba(28,177,167,.48);box-shadow:0 10px 24px -8px rgba(29,48,120,.26)}
+#toolkit .tk-orbit-core img{width:54px;height:54px}
+#toolkit .tk-center-title{font-size:16px;font-weight:760;letter-spacing:-.022em;color:#0D214B}
+#toolkit .tk-kpis{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#toolkit .tk-kpi{padding:2px 9px;border-radius:999px;font:650 11px/1.3 var(--sans);color:#1D3078;background:#EEF3FF;border:1px solid rgba(53,75,171,.16)}
+#toolkit .tk-kpi.is-teal{color:#0B7872;background:#E6FAF8;border-color:rgba(13,150,142,.20)}
+#toolkit .tk-strip{padding:8px 10px;gap:5px 6px;border-radius:12px;border-color:rgba(22,36,90,.09);background:#FFFFFF}
+#toolkit .tk-step-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;font:640 11.5px/1.25 var(--sans)}
+#toolkit .tk-step-pill svg{width:12px;height:12px;flex:none;opacity:.88}
+#toolkit .tk-step-pill.is-glow{background:linear-gradient(135deg,#1D3078,#354BAB);color:#FFFFFF}
+#toolkit .tk-step-pill.is-next{border-color:#0D968E;color:#0B7872;background:#E9FAF8}
+#toolkit .tk-center-desc{margin:7px 2px 0;font-size:12px;line-height:1.42;color:#3E5470}
+@media(min-width:1024px){
+  #toolkit .tk-grid{grid-template-columns:minmax(0,.98fr) 68px minmax(0,1.58fr) 68px minmax(0,.98fr);align-items:stretch}
+  #toolkit .tk-col{justify-content:space-between;gap:10px}
+  #toolkit .tk-node{flex:1}
+  #toolkit .tk-conduit{align-self:center}
+  #toolkit .tk-conduit svg{width:68px;height:242px}
+  #toolkit .tk-center{min-height:326px}
+}
+@media(max-width:510px){
+ .rb-foot-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+ .rb-foot-right .button{grid-column:1/-1;min-height:36px}
+ .rb-foot-right .rb-foot-arxiv{padding:5px 3px;font-size:clamp(10.75px,3.15vw,12px);text-align:center;justify-content:center;white-space:normal;text-wrap:balance}
+}
+@media(prefers-reduced-motion:reduce){
+ #toolkit .tk-orb,#toolkit .tk-orb-trail,.tk-auto-pill{display:none}
+}
+.contact-pair{display:inline-block}
+.contact-pair a{font-weight:560}
+@media(max-width:720px){
+ .contact-label,.contact-pair{display:block}
+ .contact-label{font-weight:650}
+ .contact-divider{display:none}
+ .contact-pair{margin-top:3px}
+ .rb-foot{padding:14px}
+ .rb-foot-left{min-width:0}
+ .contact-pair a{overflow-wrap:anywhere}
+}
+
+/* Compact 3x2 Research method tiles, wider center box matched to exact 206px side columns, & 5 recipe tabs */
+#research .rb-body{padding:18px 18px 16px}
+@media(min-width:1024px){
+  #research .rb-grid{grid-template-columns:minmax(0,.82fr) 64px minmax(0,1.88fr) 64px minmax(0,.86fr);align-items:stretch}
+  #research .rb-conduit svg{width:64px;height:206px}
+  #research .rb-col{justify-content:space-between;gap:10px;height:206px}
+  #research .rb-node{height:62px;padding:7px 10px;gap:9px}
+  #research .rb-bb-card{height:98px;padding:9px 11px}
+  #research .rb-center{height:206px;display:flex;flex-direction:column;padding:9px 13px}
+  #research .rb-pane{flex:1;justify-content:space-between;gap:5px}
+  #research .rb-core-badge{width:32px;height:32px}
+  #research .rb-core-badge svg.rb-ring{width:32px;height:32px}
+  #research .rb-core-glyph{width:20px;height:20px}
+  #research .rb-core-glyph svg{width:11px;height:11px}
+  #research .rb-core-titles h3{font-size:13.5px;line-height:1.18}
+  #research .rb-core-titles span{font-size:11px;line-height:1.2}
+  #research .rb-kpi{padding:1.5px 8px;font-size:11px;line-height:1.25}
+  #research .rb-domain-strip{padding:5px 7px;gap:4px 6px}
+  #research .rb-dchip{padding:3.5px 6px;font-size:11px;line-height:1.25}
+  #research .rb-bench-actions .button{min-height:26px;padding:2px 10px;font-size:11px}
+  #research .rb-bench-link{padding:3px 8px;font-size:10.8px;line-height:1.2}
+}
+#research .rb-pane[hidden]{display:none!important}
+.rb-method-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;padding:5px 7px}
+.rb-mchip{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3.5px 6px;border-radius:7px;background:#FFFFFF;border:1px solid rgba(22,36,90,.10);text-decoration:none;text-align:center;transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.rb-mchip:hover{border-color:rgba(13,148,136,.42);transform:translateY(-1px);box-shadow:0 4px 10px -6px rgba(13,148,136,.28)}
+.rb-mchip strong{font:680 11.5px/1.15 var(--sans);color:#11224E;white-space:nowrap}
+.rb-mchip span{font:540 10px/1.18 var(--sans);color:#466080;white-space:nowrap}
+.rb-mchip.is-new{background:linear-gradient(180deg,#FFFFFF,#F5FCFA);border-color:rgba(13,148,136,.22)}
+.rb-mchip.is-new strong{color:#00685E}
+@media(max-width:560px){
+  .rb-method-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Compact widescreen Quickstart Step 01 & Step 02 (lower height, wider cards, refined borders) */
+#quickstart{--line:rgba(22,36,90,.11)}
+#quickstart .section-head{margin-bottom:14px}
+#quickstart .qs-step+.qs-step{margin-top:14px}
+#quickstart .qs-step-head{margin-bottom:7px}
+#quickstart .agent-workflow,#quickstart .qs-stage{border-color:rgba(22,36,90,.11)}
+#quickstart .aw-head,#quickstart .qs-prof-head{padding:7px 14px;border-color:rgba(22,36,90,.08)}
+#quickstart .aw-track{padding:9px 14px 10px}
+#quickstart .aw-step{flex-direction:row;align-items:center;padding:8px 11px;min-height:54px;gap:10px;border-color:rgba(22,36,90,.10)}
+.aw-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#EEF4FF;color:#1E4D9B;transition:background .24s ease,color .24s ease,box-shadow .24s ease}
+.aw-ico svg{width:17px;height:17px;display:block}
+.aw-step.is-running .aw-ico{background:#2563EB;color:#FFFFFF;box-shadow:0 4px 12px -3px rgba(37,99,235,.46)}
+.aw-step.is-done .aw-ico{background:#E8F7F5;color:#0B7A70}
+.aw-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+#quickstart .aw-step-top{justify-content:space-between;gap:6px}
+#quickstart .aw-step-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickstart .aw-badge{width:19px;height:19px;font-size:9.5px}
+#quickstart .aw-badge svg{width:10px;height:10px}
+#quickstart .aw-step-desc{margin:0;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#52607A}
+#quickstart #qs-tabs{margin-bottom:7px}
+#quickstart #qs-tabs button{padding:5px 6px}
+#quickstart .qs-stage{grid-template-columns:1.56fr 1fr;gap:10px;padding:10px}
+#quickstart .qs-flow{padding:8px 11px;gap:5px;border-color:rgba(22,36,90,.10)}
+#quickstart #qs-flow-svg{max-width:100%}
+#quickstart .qs-stat{min-height:30px;padding:4px 8px;border-color:rgba(22,36,90,.10)}
+#quickstart .qs-profile{border-color:rgba(22,36,90,.10)}
+#quickstart .qs-best-for{padding:8px 12px}
+#quickstart #qs-best-text{font-size:12px;line-height:1.4}
+#quickstart #qs-specs{padding:7px 12px;gap:4px 9px;font-size:12px;line-height:1.36}
+#quickstart .qs-practice{padding:7px 12px}
+#quickstart #qs-tip{font-size:12px;line-height:1.38}
+#quickstart .qs-prof-actions{padding:8px 12px}
+#quickstart .qs-prof-actions .button{min-height:30px;padding:4px 11px}
+@media(max-width:1000px){
+  #quickstart .qs-stage{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  #toolkit [data-tk-pane="frontier"] .tk-strip .tk-step-arrow:nth-child(6){display:none}
+  #quickstart #qs-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px}
+  #quickstart #qs-tabs::-webkit-scrollbar{display:none}
+  #quickstart #qs-tabs button{flex:0 0 auto;padding:6px 11px;white-space:nowrap}
+}
+@media(min-width:921px){
+  .qs-step #qs-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1392,12 +1950,12 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
   <nav class="nav wrap" aria-label="Main navigation">
     <a class="brand" href="#top" aria-label="Uni-merge home"><img class="brand-logo" src="assets/unimerge-logo.png" width="34" height="34" alt=""><span>Uni-merge</span></a>
     <div class="navlinks">
-      <a href="#releases" data-zh="发布动态">Release</a>
+      <a href="#releases" data-zh="发布动态">Releases</a>
       <a href="#models" data-zh="开源模型">Models</a>
-      <a href="#toolkit" data-zh="工具箱">Toolkit</a>
-      <a href="#research" data-zh="论文与基准">Research</a>
+      <a href="#toolkit" data-zh="工具库">Toolkit</a>
+      <a href="#research" data-zh="前沿研究">Research</a>
       <a href="#quickstart" data-zh="快速开始">Quickstart</a>
-      <a href="#radar" data-zh="专家雷达">Expert Radar</a>
+      <a href="#radar" data-zh="专家图谱">Expert Radar</a>
     </div>
     <div class="nav-actions"><div class="segment lang-switch" id="langSwitch" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button><button type="button" data-lang="zh" aria-pressed="false" aria-label="Chinese">ZH</button></div><a class="button btn-gh" href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.05 11.05 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub ↗</span></a><a class="button btn-hf collection-nav" href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" data-zh="HuggingFace 模型合集 ↗">HuggingFace Collection ↗</a></div>
   </nav>
@@ -1407,7 +1965,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
     <div class="hero-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap">
       <div class="hero-top">
-        <div class="hero-wordmark"><img class="brand-logo" src="assets/unimerge-logo.png" width="44" height="44" alt=""><span class="wm-name">Uni-merge</span><span class="hero-pill"><span class="pulse"></span><span data-zh="免训练模型融合">Training-Free Merging</span></span></div>
+        <div class="hero-wordmark"><img class="brand-logo" src="assets/unimerge-logo.png" width="44" height="44" alt=""><span class="wm-name">Uni-merge</span></div>
         <h1 id="hero-title"><span data-zh="站在巨人肩膀上，">Standing on Open Giants.</span> <span class="grad-text" data-zh="零重训持续进化。">Zero Retraining.</span></h1>
         <p class="lead" data-zh="Uni-merge 将共享基座的语言与多模态专家融合为一个更强的可部署模型——兼顾通用能力与领域专长，零重训、零推理开销。">Fuse same-base LLM and MLLM specialists into one stronger deployable checkpoint — zero retraining, zero inference overhead.</p>
         <div class="hero-actions">
@@ -1418,35 +1976,35 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
         </div>
       </div>
       <div class="hero-kpis" aria-label="Key project highlights">
-        <a class="hero-kpi is-hf" id="kpi-hf-dl" href="https://huggingface.co/models?other=arxiv:2612.38977" target="_blank" rel="noopener noreferrer" title="100,816 downloads · 277 likes across 76 HuggingFace repos">
+        <a class="hero-kpi is-hf" id="kpi-hf-dl" href="https://huggingface.co/models?other=arxiv:2612.38977" target="_blank" rel="noopener noreferrer" title="205,051 downloads · 382 likes across 96 HuggingFace repos">
           <i class="hf-live-dot" id="hf-live-dot" aria-hidden="true"></i>
           <span class="kpi-pair is-dl">
             <span class="kpi-ico is-teal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></span>
-            <strong id="hf-dl-val" data-count="100816" data-format="compact">100.8K</strong>
+            <strong id="hf-dl-val" data-count="205051" data-format="compact">205.1K</strong>
             <span class="kpi-sub" id="hf-dl-sub" data-zh="下载">DL</span>
           </span>
           <span class="kpi-sep" aria-hidden="true"></span>
           <span class="kpi-pair is-lk">
             <span class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
-            <strong id="hf-likes-val" data-count="277">277</strong>
+            <strong id="hf-likes-val" data-count="382">382</strong>
             <span class="kpi-sub" id="hf-likes-sub" data-zh="点赞">Likes</span>
           </span>
           <span class="kpi-ext" aria-hidden="true">↗</span>
         </a>
-        <a class="hero-kpi is-models" id="kpi-models" href="#models" title="9 open-weight unified merged models on HuggingFace (Dense 0.8B–9B + MoE 35B-A3B)">
+        <a class="hero-kpi is-models" id="kpi-models" href="#models" title="10 open-weight unified merged models on HuggingFace (Dense 0.8B–9B + Embodied-9in1 + MoE 35B-A3B)">
           <span class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg></span>
-          <strong id="hf-models-val" data-count="9">9</strong>
+          <strong id="hf-models-val" data-count="10">10</strong>
           <span class="kpi-sub" data-zh="融合模型">Merged Models</span>
         </a>
-        <a class="hero-kpi is-solvers" href="#toolkit" title="17+ unified merging baselines & in-house solvers (Dense + MoE + Zero-Copy LoRA)">
+        <a class="hero-kpi is-solvers" href="#toolkit" title="19 unified merging solvers (13 community baselines + 6 in-house frontier solvers: CalibFlow, CADS-Flow, TR-CalibFlow-MoE, ModuleFit, InvSpec, PythaFold)">
           <span class="kpi-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.5 6h2.5a3 3 0 0 1 3 3v3"/><path d="M8.5 18h2.5a3 3 0 0 0 3-3v-3"/><path d="M14 12h1.5"/></svg></span>
-          <strong data-count="17" data-suffix="+">17+</strong>
+          <strong data-count="19">19</strong>
           <span class="kpi-sub" data-zh="融合算法">Solvers</span>
         </a>
       </div>
       <article class="panel topology" aria-label="Interactive fusion diagram">
         <div class="panel-head"><h3 class="stage-label"><span class="pulse"></span><span data-zh="任务融合 · 横向交互拓扑">Task fusion · Interactive pipeline</span></h3><p class="mobile-hint" style="margin:0" data-zh="横向滑动查看完整拓扑">Scroll horizontally for full diagram</p></div>
-        <div class="topology-scroll" tabindex="0" aria-label="Scrollable fusion diagram"><svg id="heroFusionSvg" viewBox="0 0 1080 265" role="group" aria-label="General and vertical task families flow horizontally through Uni-merge Toolkit"></svg></div>
+        <div class="topology-scroll"><svg id="heroFusionSvg" viewBox="0 0 1120 314" role="group" aria-label="General and vertical task families flow horizontally through Uni-merge Toolkit"></svg></div>
         <div class="topology-foot">
           <div class="legend"><span><i class="mllm"></i><span data-zh="多模态任务">MLLM</span></span><span><i class="llm"></i><span data-zh="语言任务">LLM</span></span></div>
           <div class="diagram-caption" id="fusion-detail" aria-live="polite"></div>
@@ -1458,8 +2016,8 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
     <div class="wrap">
       <div class="section-head">
         <div>
-          <p class="eyebrow"><span class="idx">01</span><span data-zh="发布动态">Release</span></p>
-          <h2 data-zh="发布动态">News &amp; Releases</h2>
+          <p class="eyebrow"><span class="idx">01</span><span data-zh="发布动态">Releases</span></p>
+          <h2 data-zh="最新发布与进展">Releases &amp; Highlights</h2>
         </div>
         <div class="release-live-pill"><span class="live-dot" aria-hidden="true"></span><span data-zh="持续高频发布 · 2026-12">Continuously Releasing · Dec 2026</span></div>
       </div>
@@ -1472,32 +2030,33 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
         <span class="rp-wire w2" aria-hidden="true"></span>
         <span class="rp-node n3">Qwen4-35B-A3B MoE</span>
         <span class="rp-wire w3" aria-hidden="true"></span>
-        <span class="rp-node n4 is-gguf" data-zh="全尺寸 GGUF">All-Scale GGUF</span>
+        <span class="rp-node n4 is-gguf" data-zh="具身 9 合 1 + GGUF">Embodied-9in1 + GGUF</span>
         <span class="rp-wire w4" aria-hidden="true"></span>
-        <span class="rp-node is-live"><span class="rp-live-beacon" aria-hidden="true"><b></b></span><span data-zh="Gemma-4 &amp; 125B MoE LIVE">Gemma-4 &amp; 125B MoE LIVE</span></span>
+        <span class="rp-node is-live"><span class="rp-live-beacon" aria-hidden="true"><b></b></span><span data-zh="InvSpec · PythaFold · 审计 Skill LIVE">InvSpec · PythaFold · Audit Skill LIVE</span></span>
       </div>
       <div class="release-grid" id="release-grid">
         <article class="panel release-card is-spotlight" data-category="models">
           <div class="rel-head"><span class="rel-badge" data-zh="融合模型">MODELS</span><span class="rel-new">NEW</span></div>
-          <h3 data-zh="9 款开源融合模型（全系含官方 imatrix GGUF）">9 Open-Weight Models (+ Official imatrix GGUF)</h3>
+          <h3 data-zh="10 款开源融合模型（全系含官方 imatrix GGUF）">10 Open-Weight Models (+ Official imatrix GGUF)</h3>
           <ul>
-            <li data-zh-html="<strong>Qwen4-35B-A3B MoE 十合一</strong> 融合 3 全参 + 7 LoRA：All-19 <span class=&quot;rel-pill&quot;>+2.51</span> · SecEval <span class=&quot;rel-pill&quot;>+17.4</span> · C-Eval <span class=&quot;rel-pill&quot;>+16.3</span>"><strong>Qwen4-35B-A3B MoE 10-in-1</strong> (3 Full + 7 LoRA): All-19 <span class="rel-pill">+2.51</span> · SecEval <span class="rel-pill">+17.4</span> · C-Eval <span class="rel-pill">+16.3</span></li>
-            <li data-zh-html="<strong>Domain-Mix 十六合一（0.8B–9B）</strong> 通用 + 垂类全能：9B MATH-500 <span class=&quot;rel-pill&quot;>+29.8</span> · EmbSpatial <span class=&quot;rel-pill&quot;>+11.2</span>"><strong>Domain-Mix 16-in-1 (0.8B–9B)</strong> General + Vertical: 9B MATH-500 <span class="rel-pill">+29.8</span> · EmbSpatial <span class="rel-pill">+11.2</span></li>
-            <li data-zh-html="<strong>General-10in1（0.8B–9B）</strong> 深度推理跃升：9B MATH-500 <span class=&quot;rel-pill&quot;>+36.2</span> · LiveCode <span class=&quot;rel-pill&quot;>+21.7</span> · <span class=&quot;rel-pill is-blue&quot;>GGUF</span>"><strong>General-10in1 (0.8B–9B)</strong> Reasoning Boost: 9B MATH-500 <span class="rel-pill">+36.2</span> · LiveCode <span class="rel-pill">+21.7</span> · <span class="rel-pill is-blue">GGUF</span></li>
+            <li data-zh-html="<strong>Embodied-9in1 (Qwen3.5-9B)</strong>：All-18 <span class=&quot;rel-pill&quot;>+6.03</span> · Embodied-6 <span class=&quot;rel-pill&quot;>+11.35</span> · RefSpatial <span class=&quot;rel-pill&quot;>+19.1</span> · <span class=&quot;rel-pill is-blue&quot;>GGUF</span>"><strong>Embodied-9in1 (Qwen3.5-9B)</strong>: All-18 <span class="rel-pill">+6.03</span> · Embodied-6 <span class="rel-pill">+11.35</span> · RefSpatial <span class="rel-pill">+19.1</span> · <span class="rel-pill is-blue">GGUF</span></li>
+            <li data-zh-html="<strong>Qwen4-35B-A3B MoE (10-in-1)</strong>：All-19 <span class=&quot;rel-pill&quot;>+2.51</span> · SecEval <span class=&quot;rel-pill&quot;>+17.4</span> · C-Eval <span class=&quot;rel-pill&quot;>+16.3</span>"><strong>Qwen4-35B-A3B MoE (10-in-1)</strong>: All-19 <span class="rel-pill">+2.51</span> · SecEval <span class="rel-pill">+17.4</span> · C-Eval <span class="rel-pill">+16.3</span></li>
+            <li data-zh-html="<strong>Domain-Mix 16 合 1 &amp; General 10 合 1 (0.8B–9B)</strong>：MATH-500 <span class=&quot;rel-pill&quot;>+36.2</span> · LiveCode <span class=&quot;rel-pill&quot;>+21.7</span> · EmbSpatial <span class=&quot;rel-pill&quot;>+11.2</span>"><strong>Domain-Mix 16 &amp; General 10 (0.8B–9B)</strong>: MATH-500 <span class="rel-pill">+36.2</span> · LiveCode <span class="rel-pill">+21.7</span> · EmbSpatial <span class="rel-pill">+11.2</span></li>
           </ul>
           <div class="release-links">
-            <a href="#models" data-series="Domain-Mix-16in1" data-zh="查看模型 ↓">Explore Models ↓</a>
+            <a href="#models" data-series="Embodied-9in1" data-zh="具身 9 合 1 ↓">Embodied-9in1 ↓</a>
             <a href="#models" data-series="Qwen4-MoE-10in1">Qwen4 MoE ↓</a>
+            <a href="#models" data-series="Domain-Mix-16in1" data-zh="通用/混合 ↓">Dense 0.8B–9B ↓</a>
             <a class="button btn-hf" href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" data-zh="HF 模型合集 ↗">HF Collection ↗</a>
           </div>
         </article>
         <article class="panel release-card" data-category="methods">
-          <div class="rel-head"><span class="rel-badge" data-zh="自研算法">METHODS</span></div>
-          <h3 data-zh="自研前沿免训练融合算法族">Frontier Training-Free Merging Suite</h3>
+          <div class="rel-head"><span class="rel-badge" data-zh="自研算法">METHODS</span><span class="rel-new">NEW</span></div>
+          <h3 data-zh="6 大自研前沿免训练融合算法族">6 In-House Frontier Training-Free Solvers</h3>
           <ul>
-            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>CalibFlow</span> 通用锚点（λ_gen）+ 两轮平滑 IRLS，原生拓展 <span class=&quot;rel-pill is-blue&quot;>TR-CalibFlow-MoE</span> 3D 稀疏 MoE 切片融合。"><span class="rel-pill is-blue">CalibFlow</span> general anchor (λ_gen) + 2-pass smooth IRLS, extended with <span class="rel-pill is-blue">TR-CalibFlow-MoE</span> 3D sparse slicing.</li>
-            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>CADS-Flow</span> 仅需专家校准数据即可完成单轮轻量双子空间谱流。"><span class="rel-pill is-blue">CADS-Flow</span> runs lightweight single-pass dual-subspace spectral flow with specialist data alone.</li>
-            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>ModuleFit</span> 采用 FP64 四级分层激活拟合，攻克 <strong>2B &amp; 0.8B</strong> 高冲突小模型融合。"><span class="rel-pill is-blue">ModuleFit</span> uses 4-stage FP64 hierarchical fitting to unlock high-conflict <strong>2B &amp; 0.8B</strong> merges.</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>InvSpec</span>（<span class=&quot;rel-pill&quot;>RDR-8 + CoNorm</span>，提速 <strong>23–35×</strong>）&amp; <span class=&quot;rel-pill is-blue&quot;>PythaFold</span>（<strong>0 GB Gram</strong> · 解锁 MoE 路由 <span class=&quot;rel-pill&quot;>+3.27 pp</span>）。"><span class="rel-pill is-blue">InvSpec</span> (<span class="rel-pill">RDR-8 + CoNorm</span>, <strong>23–35×</strong> faster) &amp; <span class="rel-pill is-blue">PythaFold</span> (<strong>0 GB Gram</strong> · MoE routers <span class="rel-pill">+3.27 pp</span>).</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>CalibFlow</span>（含 <span class=&quot;rel-pill is-blue&quot;>CADS-Flow</span> &amp; <span class=&quot;rel-pill is-blue&quot;>TR-CalibFlow-MoE</span>）：λ_gen 锚点 + 两轮 IRLS + 3D MoE 切片。"><span class="rel-pill is-blue">CalibFlow</span> (incl. <span class="rel-pill is-blue">CADS-Flow</span> &amp; <span class="rel-pill is-blue">TR-CalibFlow-MoE</span>): λ_gen anchor + 2-pass IRLS + 3D MoE slicing.</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>ModuleFit</span>：FP64 四级分层激活拟合，攻克 <strong>0.8B–2B</strong> 高冲突小模型融合。"><span class="rel-pill is-blue">ModuleFit</span>: 4-stage FP64 hierarchical fitting for high-conflict <strong>0.8B–2B</strong> merges.</li>
           </ul>
           <div class="release-links">
             <a href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer">CalibFlow ↗</a>
@@ -1506,17 +2065,17 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
           </div>
         </article>
         <article class="panel release-card" data-category="toolkit">
-          <div class="rel-head"><span class="rel-badge" data-zh="工具箱">TOOLKIT</span></div>
-          <h3 data-zh="Uni-merge 全栈工具箱 &amp; Auto-Merge Agent">Uni-merge Full-Stack Toolkit &amp; Auto-Merge Agent</h3>
+          <div class="rel-head"><span class="rel-badge" data-zh="工具箱">TOOLKIT</span><span class="rel-new">NEW</span></div>
+          <h3 data-zh="Uni-merge 全栈工具箱 &amp; 双核 Agent Skills">Uni-merge Full-Stack Toolkit &amp; Dual Agent Skills</h3>
           <ul>
-            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>17+ Solvers</span>（13+ 社区经典 + 持续递增自研）全栈支持 Dense 与 <span class=&quot;rel-pill is-blue&quot;>6 MoE 家族</span>。"><span class="rel-pill is-blue">17+ Solvers</span> (13+ community + growing in-house) across Dense &amp; <span class="rel-pill is-blue">6 MoE Families</span>.</li>
-            <li data-zh-html="全参 + 3D MoE LoRA 零拷贝混合加载，搭配 <span class=&quot;rel-pill&quot;>60×+ SparseDelta</span> 无损低显存流式加载。">Zero-copy Full + 3D MoE LoRA loading with <span class="rel-pill">60×+ SparseDelta</span> lossless streaming.</li>
-            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>Auto-Merge Agent</span>（SKILL.md）自动审协议并准备 <strong>9 大领域</strong>严格无答案校准数据。"><span class="rel-pill is-blue">Auto-Merge Agent</span> (SKILL.md) audits licenses and prepares answer-free calibration packs across <strong>9 domains</strong>.</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>19 Solvers</span>（13 基线 + 6 自研）覆盖 Dense、Gemma-4 与 <span class=&quot;rel-pill is-blue&quot;>6 MoE 家族</span>。"><span class="rel-pill is-blue">19 Solvers</span> (13 baselines + 6 in-house) across Dense, Gemma-4 &amp; <span class="rel-pill is-blue">6 MoE Families</span>.</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>Pre-Merge Audit Skill</span>（6-Gate 审计 + 自动路由）：键位/LoRA 审计、ΔW 范数与官方模板体检。"><span class="rel-pill is-blue">Pre-Merge Audit Skill</span> (6-Gate screen + router): key/LoRA diff, ΔW norms &amp; template check.</li>
+            <li data-zh-html="<span class=&quot;rel-pill is-blue&quot;>Auto-Merge Agent</span> + 全参/LoRA 零拷贝与 <span class=&quot;rel-pill&quot;>60×+ SparseDelta</span>（9 领域无答案校准）。"><span class="rel-pill is-blue">Auto-Merge Agent</span> + zero-copy LoRA &amp; <span class="rel-pill">60×+ SparseDelta</span> (9-domain answer-free calib).</li>
           </ul>
           <div class="release-links">
             <a class="button btn-gh" href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            <a href="#quickstart" data-zh="快速开始 ↓">Quickstart ↓</a>
-            <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/unimerge-auto-merge/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="Agent 技能 ↗">Agent Skill ↗</a>
+            <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/expert-premerge-audit/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="审计 Skill ↗">Audit Skill ↗</a>
+            <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/unimerge-auto-merge/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="自动融合 Skill ↗">Auto-Merge ↗</a>
           </div>
         </article>
         <article class="panel release-card" data-category="benchmark">
@@ -1540,7 +2099,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
       <div class="section-head">
         <div>
           <p class="eyebrow"><span class="idx">02</span><span data-zh="开源模型">Models</span></p>
-          <h2 data-zh="开放权重模型与基准涨分">Open-Weight Models &amp; Benchmark Gains</h2>
+          <h2 data-zh="开源模型与系统评测">Open-Weight Models &amp; Evaluation</h2>
           <p data-zh="选择系列和规模，对比融合模型与官方基座的实测分数。">Choose a series and scale to compare each checkpoint with its official base.</p>
         </div>
         <a class="button btn-hf" href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" data-zh="查看模型合集 ↗">View Collection ↗</a>
@@ -1569,7 +2128,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
           <div id="eval-charts-panel" role="tabpanel" aria-labelledby="tab-charts" tabindex="0">
             <div class="chart-grid">
               <article class="chart-card">
-                <h3 class="chart-title" data-zh="通用能力 · Common-8">General gains · Common-8</h3>
+                <h3 class="chart-title" id="common-chart-title" data-zh="通用能力 · Common-8">General gains · Common-8</h3>
                 <p class="chart-sub" id="common-chart-caption"></p>
                 <div class="legend"><span><i class="base"></i><span data-zh="基座">Base</span></span><span><i></i><span data-zh="融合模型">Merged</span></span></div>
                 <div class="chart-scroll"><svg id="common-chart" viewBox="0 0 630 390" role="group" aria-label="Base and merged general benchmark gains"></svg></div>
@@ -1597,9 +2156,9 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
     <div class="wrap">
       <div class="section-head">
         <div>
-          <p class="eyebrow"><span class="idx">03</span><span data-zh="融合工具箱">Toolkit</span></p>
-          <h2 data-zh="Uni-merge 工具箱：算法前沿 · 全栈普适 · 极简接入">Uni-merge Toolkit: Frontier Solvers · Universal Coverage · Effortless Integration</h2>
-          <p data-zh="集齐 13+ 社区经典基线与持续演进的自研前沿算法，打通稠密与百亿 MoE 全模态模型，让多专家免训练融合开箱即用。">Uniting 13+ classic baselines with continuously evolving in-house SOTA solvers across Dense and MoE LLMs &amp; MLLMs — built for effortless adoption.</p>
+          <p class="eyebrow"><span class="idx">03</span><span data-zh="融合工具库">Toolkit</span></p>
+          <h2 data-zh="Uni-merge 框架与算法库">Uni-merge Framework &amp; Solvers</h2>
+          <p data-zh="集齐 19 种统一融合算法（13 社区基线 + 6 自研前沿：CalibFlow、CADS-Flow、TR-CalibFlow-MoE、ModuleFit、InvSpec、PythaFold），打通稠密与百亿 MoE 全模态模型。">Uniting 19 unified solvers (13 classic baselines + 6 frontier in-house methods: CalibFlow, CADS-Flow, TR-CalibFlow-MoE, ModuleFit, InvSpec, PythaFold) across Dense and MoE LLMs &amp; MLLMs.</p>
         </div>
       </div>
       <div class="tk-unified" id="tk-canvas" data-mode="frontier" role="region" aria-label="Uni-merge toolkit architecture">
@@ -1633,7 +2192,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
                 <span class="tk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg></span>
                 <div class="tk-node-text">
                   <span class="tk-node-title" data-zh="自研前沿算法族">In-House SOTA</span>
-                  <span class="tk-node-sub">CADS-Flow · CalibFlow · ModuleFit</span>
+                  <span class="tk-node-sub">CalibFlow · ModuleFit · InvSpec · PythaFold</span>
                 </div>
               </div>
             </div>
@@ -1665,14 +2224,14 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
                 <span class="tk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></svg></span>
                 <div class="tk-node-text">
                   <span class="tk-node-title" data-zh="统一标准入口">Unified Interface</span>
-                  <span class="tk-node-sub" data-zh="一套配置自由切换 17+ 算法与预设模板">Switch all 17+ solvers from one config</span>
+                  <span class="tk-node-sub" data-zh="一套配置自由切换 19 种算法与预设模板">Switch all 19 solvers from one config</span>
                 </div>
               </div>
               <div class="tk-node">
                 <span class="tk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M5 19h4M17 17v4M15 19h4"/></svg></span>
                 <div class="tk-node-text">
-                  <span class="tk-node-title" data-zh="Auto-Merge 智能体">Auto-Merge Agent</span>
-                  <span class="tk-node-sub" data-zh="自动选专家、查协议并准备校准数据">Automates discovery, audits &amp; calib prep</span>
+                  <span class="tk-node-title" data-zh="双核 Agent Skills">Dual Agent Skills</span>
+                  <span class="tk-node-sub" data-zh="6-Gate 融合前审计路由 + 自动配校准数据">6-Gate pre-merge audit + auto calibration</span>
                 </div>
               </div>
               <div class="tk-node">
@@ -1704,27 +2263,32 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
               <div class="tk-orbit-wrap">
                 <div class="tk-orbit-halo" aria-hidden="true"></div>
                 <svg class="tk-orbit-svg" viewBox="0 0 104 104" aria-hidden="true">
-                  <circle class="tk-orbit-r1" cx="52" cy="52" r="47" fill="none" stroke-width="1.8" stroke-dasharray="6 7" stroke-opacity=".75"/>
-                  <circle class="tk-orbit-r2" cx="52" cy="52" r="39" fill="none" stroke-width="1.6" stroke-dasharray="14 8" stroke-opacity=".70"/>
+                  <circle class="tk-orbit-r1" cx="52" cy="52" r="47" fill="none" stroke-width="1.9" stroke-dasharray="6 7" stroke-opacity=".80"/>
+                  <circle class="tk-orbit-r2" cx="52" cy="52" r="39" fill="none" stroke-width="1.7" stroke-dasharray="14 8" stroke-opacity=".76"/>
                 </svg>
-                <div class="tk-orbit-core"><img src="assets/unimerge-logo.png" width="44" height="44" alt=""></div>
+                <div class="tk-orbit-core"><img src="assets/unimerge-logo.png" width="54" height="54" alt=""></div>
               </div>
-              <h3 class="tk-center-title" id="tk-core-title" data-zh="17+ 统一融合算法 · 持续演进">17+ Unified Solvers · Always Frontier</h3>
+              <h3 class="tk-center-title" id="tk-core-title" data-zh="19 种统一融合算法 · 持续演进">19 Unified Solvers · Always Frontier</h3>
+              <div class="tk-kpis">
+                <span class="tk-kpi" data-zh="19 种算法">19 Solvers</span>
+                <span class="tk-kpi is-teal" data-zh="Dense + 6 MoE">Dense + 6 MoE</span>
+                <span class="tk-kpi" data-zh="零重训开销">Zero Retraining</span>
+              </div>
               <div class="tk-pane" data-tk-pane="frontier">
                 <div class="tk-strip">
-                  <span class="tk-step-pill is-base" data-zh="13+ 经典基线">13+ Baselines</span>
+                  <span class="tk-step-pill is-base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/></svg><span data-zh="13 基线">13 Baselines</span></span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill">CADS-Flow</span>
+                  <span class="tk-step-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 12H2a10 10 0 0 0 20 0h-3"/></svg>CalibFlow</span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill is-glow">CalibFlow</span>
+                  <span class="tk-step-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4.5" rx="1.5"/><rect x="3" y="10" width="18" height="4.5" rx="1.5"/><rect x="3" y="16" width="18" height="4.5" rx="1.5"/></svg>ModuleFit</span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill is-glow">TR-CalibFlow-MoE</span>
+                  <span class="tk-step-pill is-glow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></svg>InvSpec</span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill">ModuleFit</span>
+                  <span class="tk-step-pill is-glow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M8.4 6h2.6a3 3 0 0 1 3 3v3M8.4 18H11a3 3 0 0 0 3-3v-3M14 12h1.6"/></svg>PythaFold</span>
                   <span class="tk-step-arrow">→</span>
                   <span class="tk-step-pill is-next" data-zh="+ 持续开源">+ Ongoing</span>
                 </div>
-                <p class="tk-center-desc" data-zh="论文与代码同步开源，全部 17+ 算法遵循统一规范，开箱可复现。">Paper-synced solvers sharing one unified protocol for fair, reproducible merging.</p>
+                <p class="tk-center-desc" data-zh="论文与代码同步开源，全部 19 种算法（13 社区 + 6 自研）遵循统一规范，开箱可复现。">Paper-synced solvers (13 community + 6 in-house) sharing one unified protocol.</p>
               </div>
               <div class="tk-pane" data-tk-pane="fullstack" hidden>
                 <div class="tk-strip">
@@ -1737,13 +2301,13 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
               </div>
               <div class="tk-pane" data-tk-pane="oneclick" hidden>
                 <div class="tk-strip">
-                  <span class="tk-step-pill is-base" data-zh="选定模型">Pick Models</span>
+                  <span class="tk-step-pill is-base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span data-zh="审计路由">Audit</span></span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill" data-zh="自动筹备">Auto Prep</span>
+                  <span class="tk-step-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="7.5" ry="2.8"/><path d="M4.5 5v12c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5"/></svg><span data-zh="无答案校准">Calib</span></span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill is-glow" data-zh="一键融合">Auto Merge</span>
+                  <span class="tk-step-pill is-glow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></svg><span data-zh="一键融合">Merge</span></span>
                   <span class="tk-step-arrow">→</span>
-                  <span class="tk-step-pill is-next" data-zh="标准导出">Export</span>
+                  <span class="tk-step-pill is-next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/></svg><span data-zh="BF16 / GGUF">Export</span></span>
                 </div>
                 <p class="tk-center-desc" data-zh="无需编写胶水代码，也方便科研与工程团队按需二次扩展。">Zero glue code required — cleanly extensible for custom backbones and new methods.</p>
               </div>
@@ -1784,7 +2348,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
                 <span class="tk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-5M12 15V7M17 15v-8"/></svg></span>
                 <div class="tk-node-text">
                   <span class="tk-node-title" data-zh="科研公平对比">Fair Benchmarking</span>
-                  <span class="tk-node-sub" data-zh="一站式横向评测 17+ 方法，迭代更高效">Compare all 17+ solvers side by side</span>
+                  <span class="tk-node-sub" data-zh="一站式横向评测 19 种方法，迭代更高效">Compare all 19 solvers side by side</span>
                 </div>
               </div>
             </div>
@@ -1855,14 +2419,14 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
   <section id="research">
     <div class="wrap">
       <div class="section-head"><div>
-        <p class="eyebrow"><span class="idx">04</span><span data-zh="自研论文与融合基准">Research &amp; Benchmark</span></p>
-        <h2 data-zh="团队论文与 MergeBench-VL 专家基准">In-House Papers &amp; MergeBench-VL</h2>
+        <p class="eyebrow"><span class="idx">04</span><span data-zh="前沿研究">Research</span></p>
+        <h2 data-zh="前沿研究与 MergeBench-VL 基准">Research &amp; MergeBench-VL</h2>
         <p data-zh="持续自研前沿免训练融合算法，并开源双家族标准化多领域专家基准与可复现验证集。">In-house training-free merging algorithms paired with a standardized cross-family specialist benchmark &amp; validation suite.</p>
       </div></div>
       <div class="rb-unified" id="rb-canvas" data-rb-mode="methods" role="region" aria-label="Research and benchmark architecture">
         <div class="rb-bar">
           <div class="rb-tabs" id="rb-tabs" role="group" aria-label="Research modes">
-            <button type="button" class="rb-tab" data-rb-tab="methods" aria-pressed="true"><span class="rb-tab-dot" aria-hidden="true"></span><span data-zh="A · 研究方法">A · Research Methods</span><span class="rb-tab-sub">CalibFlow · ModuleFit · TR-CalibFlow-MoE</span></button>
+            <button type="button" class="rb-tab" data-rb-tab="methods" aria-pressed="true"><span class="rb-tab-dot" aria-hidden="true"></span><span data-zh="A · 研究方法">A · Research Methods</span><span class="rb-tab-sub">CalibFlow · ModuleFit · InvSpec · PythaFold</span></button>
             <button type="button" class="rb-tab" data-rb-tab="benchmarks" aria-pressed="false"><span class="rb-tab-dot" aria-hidden="true"></span><span data-zh="B · 研究基准">B · Research Benchmarks</span><span class="rb-tab-sub">MergeBench-VL · 12 Experts · 31.7K Imgs</span></button>
           </div>
           <span class="rb-auto-pill" aria-hidden="true"><i></i><span data-zh="实时动态流 · 5.0S">LIVE FLOW · 5.0S</span></span>
@@ -1944,38 +2508,25 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
                     <h3 data-zh="自研算法演进核心 · Research Methods">Research Methods Core</h3>
                     <span data-zh="免训练融合论文与百亿 MoE 系统路线">Training-Free Merging &amp; Scaling Suite</span>
                   </div>
-                  <span class="rb-core-pill" data-zh="3 大核心路线">3 Flagship Lines</span>
+                  <span class="rb-core-pill" data-zh="6 大自研算法">6 In-House Solvers</span>
                 </div>
-                <div class="rb-method-list">
-                  <div class="rb-method-row">
-                    <div class="rb-method-main">
-                      <div class="rb-method-top"><strong>CalibFlow (incl. CADS-Flow)</strong><span class="rb-mtag">arXiv:2612.38977</span></div>
-                      <span class="rb-method-mech" data-zh="λ_gen 锚点 · 两轮 IRLS · 冻结基座">λ_gen Anchor · 2-Pass IRLS · Frozen Base</span>
-                    </div>
-                    <div class="rb-method-links">
-                      <a href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer">arXiv ↗</a>
-                      <a href="https://arxiv.org/pdf/2612.38977" target="_blank" rel="noopener noreferrer">PDF ↗</a>
-                    </div>
-                  </div>
-                  <div class="rb-method-row">
-                    <div class="rb-method-main">
-                      <div class="rb-method-top"><strong>ModuleFit</strong><span class="rb-mtag">arXiv:2612.44671</span></div>
-                      <span class="rb-method-mech">Linear → Attn → FFN → Block · FP64</span>
-                    </div>
-                    <div class="rb-method-links">
-                      <a href="https://arxiv.org/abs/2612.44671" target="_blank" rel="noopener noreferrer">arXiv ↗</a>
-                      <a href="https://arxiv.org/pdf/2612.44671" target="_blank" rel="noopener noreferrer">PDF ↗</a>
-                    </div>
-                  </div>
-                  <div class="rb-method-row">
-                    <div class="rb-method-main">
-                      <div class="rb-method-top"><strong>Uni-merge &amp; TR-CalibFlow-MoE</strong><span class="rb-mtag is-moe">0.8B → 125B MoE</span></div>
-                      <span class="rb-method-mech" data-zh="3D MoE 切片 · 信赖域 · SparseDelta">3D MoE Slice · Trust-Region · SparseDelta</span>
-                    </div>
-                    <div class="rb-method-links">
-                      <a href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-                    </div>
-                  </div>
+                <div class="rb-bench-kpis">
+                  <span class="rb-kpi" data-zh="2 篇 arXiv 论文">2 arXiv Papers</span>
+                  <span class="rb-kpi is-teal" data-zh="6 大自研前沿算法">6 Frontier Solvers</span>
+                  <span class="rb-kpi is-amber">0.8B–125B Dense &amp; MoE</span>
+                </div>
+                <div class="rb-domain-strip rb-method-strip">
+                  <a class="rb-mchip" href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer"><strong>CalibFlow</strong><span data-zh="λ_gen · 两轮 IRLS">λ_gen · 2-Pass IRLS</span></a>
+                  <a class="rb-mchip" href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer"><strong>CADS-Flow</strong><span data-zh="单轮双子空间谱流">1-Pass Spectral</span></a>
+                  <a class="rb-mchip" href="https://github.com/inclusionAI/Uni-merge#methods" target="_blank" rel="noopener noreferrer"><strong>TR-CalibFlow</strong><span data-zh="3D MoE 信赖域">3D MoE Trust-Cap</span></a>
+                  <a class="rb-mchip" href="https://arxiv.org/abs/2612.44671" target="_blank" rel="noopener noreferrer"><strong>ModuleFit</strong><span data-zh="FP64 · 0.8B–2B">FP64 · 0.8B–2B</span></a>
+                  <a class="rb-mchip is-new" href="https://github.com/inclusionAI/Uni-merge#methods" target="_blank" rel="noopener noreferrer"><strong>InvSpec</strong><span data-zh="RDR-8 · 提速 23–35×">RDR-8 · 23–35×</span></a>
+                  <a class="rb-mchip is-new" href="https://github.com/inclusionAI/Uni-merge#methods" target="_blank" rel="noopener noreferrer"><strong>PythaFold</strong><span data-zh="0 GB · 解锁 MoE 路由">0 GB · MoE Router</span></a>
+                </div>
+                <div class="rb-bench-actions">
+                  <a class="button btn-hf" href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer">CalibFlow · arXiv ↗</a>
+                  <a class="rb-bench-link" href="https://arxiv.org/abs/2612.44671" target="_blank" rel="noopener noreferrer">ModuleFit · arXiv ↗</a>
+                  <a class="rb-bench-link" href="https://github.com/inclusionAI/Uni-merge#methods" target="_blank" rel="noopener noreferrer" data-zh="全部 19 算法 ↗">All 19 Solvers ↗</a>
                 </div>
               </div>
               <div class="rb-pane" data-rb-pane="benchmarks" hidden>
@@ -2099,7 +2650,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
         <div class="rb-foot">
           <div class="rb-foot-left">
             <span class="evolve-live" data-zh="持续开源自研算法与可复现基准">Open Research &amp; Reproducible Benchmarks</span>
-            <span data-zh-html="合作联系：<strong>Jun Lan</strong> (<a href=&quot;mailto:yelan.lj@antgroup.com&quot;>yelan.lj@antgroup.com</a>) · <strong>Yan Hong</strong> (<a href=&quot;mailto:yanhong.sjtu@gmail.com&quot;>yanhong.sjtu@gmail.com</a>)">Contact: <strong>Jun Lan</strong> (<a href="mailto:yelan.lj@antgroup.com">yelan.lj@antgroup.com</a>) · <strong>Yan Hong</strong> (<a href="mailto:yanhong.sjtu@gmail.com">yanhong.sjtu@gmail.com</a>)</span>
+            <span data-zh-html="<span class=contact-label>合作联系：</span><span class=contact-pair><strong>Jun Lan</strong> (<a href=&quot;mailto:yelan.lj@antgroup.com&quot;>yelan.lj@antgroup.com</a>)</span><span class=contact-divider> · </span><span class=contact-pair><strong>Yan Hong</strong> (<a href=&quot;mailto:yanhong.sjtu@gmail.com&quot;>yanhong.sjtu@gmail.com</a>)</span>"><span class="contact-label">Contact:</span> <span class="contact-pair"><strong>Jun Lan</strong> (<a href="mailto:yelan.lj@antgroup.com">yelan.lj@antgroup.com</a>)</span><span class="contact-divider"> · </span><span class="contact-pair"><strong>Yan Hong</strong> (<a href="mailto:yanhong.sjtu@gmail.com">yanhong.sjtu@gmail.com</a>)</span></span>
           </div>
           <div class="rb-foot-right">
             <a class="rb-foot-arxiv" href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer">CalibFlow · 2612.38977 ↗</a>
@@ -2114,23 +2665,24 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
     <div class="wrap">
       <div class="section-head">
         <div>
-          <p class="eyebrow"><span class="idx">05</span><span data-zh="快速开始 · AGENT 与 4 大示例">Quickstart · Agent &amp; Recipes</span></p>
-          <h2 data-zh="Agent 一键融合与 4 种融合示例">Auto-Merge Agent &amp; 4 Animated Recipes</h2>
-          <p data-zh="暂无校准数据？先用第一步 Auto-Merge Agent 自动审协议并准备无答案数据；已有数据可直接按第二步运行。">No calibration data yet? Start with Step 1 (Auto-Merge Agent) to audit licenses and build answer-free data. Already have data? Jump straight to Step 2.</p>
+          <p class="eyebrow"><span class="idx">05</span><span data-zh="快速开始">Quickstart</span></p>
+          <h2 data-zh="快速开始与自动化工作流">Quickstart &amp; Automated Workflows</h2>
+          <p data-zh="第一步先跑 Pre-Merge Audit（6 道融合前审计与算法路由）+ Auto-Merge Agent（自动审协议与无答案校准）；第二步按推荐方案一键开融。">Step 1 runs 6-Gate Pre-Merge Audit + Auto-Merge Agent to screen experts, route the best solver, and build answer-free data. Step 2 executes the merge.</p>
         </div>
         <a class="button btn-gh" href="https://github.com/inclusionAI/Uni-merge#quick-start" target="_blank" rel="noopener noreferrer" data-zh="查看 GitHub 示例 ↗">GitHub Quick Start ↗</a>
       </div>
       <div id="agent" class="qs-step qs-agent-step">
         <div class="qs-step-head">
           <span class="qs-step-badge" data-zh="步骤 01">STEP 01</span>
-          <h3 data-zh="Auto-Merge Agent · 一键准备数据与融合规划">Auto-Merge Agent · Data Prep &amp; Planning</h3>
+          <h3 data-zh="双核 Agent Skills · 融合前审计与自动融合">Dual Agent Skills · Audit &amp; Auto-Merge</h3>
         </div>
         <article class="panel agent-workflow" id="agent-workflow" aria-labelledby="aw-title">
           <div class="aw-head">
-            <span class="aw-title" id="aw-title"><span class="aw-title-dot" aria-hidden="true"></span><span data-zh="Auto-Merge Agent · 全自动端到端融合工作流">Auto-Merge Agent · Automated End-to-End Pipeline</span></span>
+            <span class="aw-title" id="aw-title"><span class="aw-title-dot" aria-hidden="true"></span><span data-zh="融合前审计 + 自动融合流水线">Pre-Merge Audit + Auto-Merge Pipeline</span></span>
             <div class="aw-meta">
               <span class="aw-state" role="status" id="aw-state"></span>
-              <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/unimerge-auto-merge/SKILL.md" target="_blank" rel="noopener noreferrer">SKILL.md ↗</a>
+              <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/expert-premerge-audit/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="审计 SKILL.md ↗">Audit SKILL.md ↗</a>
+              <a href="https://github.com/inclusionAI/Uni-merge/blob/main/skills/unimerge-auto-merge/SKILL.md" target="_blank" rel="noopener noreferrer" data-zh="自动融合 SKILL ↗">Auto-Merge SKILL.md ↗</a>
               <a href="https://github.com/inclusionAI/Uni-merge/blob/main/docs/CALIBRATION_DATA.md" target="_blank" rel="noopener noreferrer" data-zh="校准指南 ↗">Calibration Guide ↗</a>
             </div>
           </div>
@@ -2140,13 +2692,14 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
       <div id="qs-recipes" class="qs-step">
         <div class="qs-step-head">
           <span class="qs-step-badge" data-zh="步骤 02">STEP 02</span>
-          <h3 data-zh="4 种典型融合用法动画演示">4 Animated Merging Recipes</h3>
+          <h3 data-zh="5 种融合算法流">5 Merging Recipes</h3>
         </div>
         <div id="qs-tabs" class="segment" role="group" aria-label="Merge examples">
-          <button type="button" aria-pressed="true"><span>01 · </span>CADS-Flow<small data-zh="自研轻量单轮">Specialist-Only</small></button>
-          <button type="button" aria-pressed="false"><span>02 · </span>CalibFlow<small data-zh="自研完整旗舰">Flagship · Anchor</small></button>
-          <button type="button" aria-pressed="false"><span>03 · </span>ModuleFit<small data-zh="自研分层拟合">Hierarchical FP64</small></button>
-          <button type="button" aria-pressed="false"><span>04 · </span>WUDI<small data-zh="免数据全参">Data-Free · Full Param</small></button>
+          <button type="button" aria-pressed="true"><span>01 · </span>CalibFlow<small data-zh="自研锚定旗舰">Anchor · IRLS</small></button>
+          <button type="button" aria-pressed="false"><span>02 · </span>InvSpec<small data-zh="进阶单 Cholesky">RDR-8 · 23–35×</small></button>
+          <button type="button" aria-pressed="false"><span>03 · </span>PythaFold<small data-zh="零 Gram · MoE 路由">0 GB Gram · MoE</small></button>
+          <button type="button" aria-pressed="false"><span>04 · </span>ModuleFit<small data-zh="高冲突小模型">Hierarchical FP64</small></button>
+          <button type="button" aria-pressed="false"><span>05 · </span>WUDI<small data-zh="免数据全参">Data-Free</small></button>
         </div>
         <div class="panel qs-stage">
           <div id="qs-progress" aria-hidden="true"></div>
@@ -2156,7 +2709,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
               <div id="qs-flow-badges"></div>
             </div>
             <div class="qs-flow-canvas">
-              <svg id="qs-flow-svg" viewBox="0 0 560 310" role="img" aria-labelledby="qs-title qs-description"></svg>
+              <svg id="qs-flow-svg" viewBox="0 0 640 250" role="img" aria-labelledby="qs-title qs-description"></svg>
             </div>
             <div id="qs-flow-stats"></div>
           </div>
@@ -2185,8 +2738,8 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
   </section>
   <section id="radar" class="glacier">
     <div class="wrap">
-      <div class="section-head"><div><p class="eyebrow"><span class="idx">06</span><span data-zh="公开 HuggingFace 模型目录">Expert Radar</span></p><div class="radar-title">
-        <h2 data-zh="开源专家雷达">Open-Source Expert Radar</h2>
+      <div class="section-head"><div><p class="eyebrow"><span class="idx">06</span><span data-zh="开源生态">Ecosystem</span></p><div class="radar-title">
+        <h2 data-zh="开源专家生态图谱">Open-Source Expert Radar</h2>
         <svg class="radar-scanner" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
           <defs><linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0E8A9E" stop-opacity="0"/><stop offset="1" stop-color="#0E8A9E" stop-opacity=".55"/></linearGradient></defs>
           <g fill="none" stroke="rgba(14, 138, 158, .35)">
@@ -2227,7 +2780,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 </main>
 <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
 <footer>
-  <div class="wrap footer-inner"><div><a class="brand" href="#top"><img class="brand-logo" src="assets/unimerge-logo.png" width="30" height="30" alt=""><span>Uni-merge</span></a><p class="footer-note" data-zh="感谢 Qwen、Gemma 生态及所有贡献开源专家的社区作者。">Thanks to the Qwen &amp; Gemma ecosystems and all contributing community specialist authors.</p><p class="footer-note" data-zh-html="联系作者：<strong>Jun Lan</strong> · <a href=&quot;mailto:yelan.lj@antgroup.com&quot;>yelan.lj@antgroup.com</a>，<strong>Yan Hong</strong> · <a href=&quot;mailto:yanhong.sjtu@gmail.com&quot;>yanhong.sjtu@gmail.com</a>">Contact: <strong>Jun Lan</strong> · <a href="mailto:yelan.lj@antgroup.com">yelan.lj@antgroup.com</a>, <strong>Yan Hong</strong> · <a href="mailto:yanhong.sjtu@gmail.com">yanhong.sjtu@gmail.com</a></p></div><div class="footer-links"><a href="https://github.com/inclusionAI/Uni-merge/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-zh="工具包 Apache-2.0 许可证">Toolkit Apache-2.0 License</a><a class="button btn-gh" href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer" data-zh="CalibFlow 论文 ↗">CalibFlow Paper ↗</a><a href="https://arxiv.org/abs/2612.44671" target="_blank" rel="noopener noreferrer" data-zh="ModuleFit 论文 ↗">ModuleFit Paper ↗</a><a class="button btn-hf" href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" data-zh="HuggingFace 模型合集 ↗">HuggingFace Collection ↗</a><a href="https://www.inclusion-ai.org/Uni-merge/" target="_blank" rel="noopener noreferrer" data-zh="项目主页 ↗">Project Page ↗</a><a href="mailto:yelan.lj@antgroup.com,yanhong.sjtu@gmail.com" data-zh="联系作者">Contact</a></div></div>
+  <div class="wrap footer-inner"><div><a class="brand" href="#top"><img class="brand-logo" src="assets/unimerge-logo.png" width="30" height="30" alt=""><span>Uni-merge</span></a><p class="footer-note" data-zh="感谢 Qwen、Gemma 生态及所有贡献开源专家的社区作者。">Thanks to the Qwen &amp; Gemma ecosystems and all contributing community specialist authors.</p><p class="footer-note" data-zh-html="联系作者：<strong>Jun Lan</strong> · <a href=&quot;mailto:yelan.lj@antgroup.com&quot;>yelan.lj@antgroup.com</a>，<strong>Yan Hong</strong> · <a href=&quot;mailto:yanhong.sjtu@gmail.com&quot;>yanhong.sjtu@gmail.com</a>">Contact: <strong>Jun Lan</strong> · <a href="mailto:yelan.lj@antgroup.com">yelan.lj@antgroup.com</a>, <strong>Yan Hong</strong> · <a href="mailto:yanhong.sjtu@gmail.com">yanhong.sjtu@gmail.com</a></p></div><div class="footer-links"><a href="https://github.com/inclusionAI/Uni-merge/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-zh="工具包 Apache-2.0 许可证">Toolkit Apache-2.0 License</a><a class="button btn-gh" href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://arxiv.org/abs/2612.38977" target="_blank" rel="noopener noreferrer" data-zh="CalibFlow 论文 ↗">CalibFlow Paper ↗</a><a href="https://arxiv.org/abs/2612.44671" target="_blank" rel="noopener noreferrer" data-zh="ModuleFit 论文 ↗">ModuleFit Paper ↗</a><a class="button btn-hf" href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" data-zh="HuggingFace 模型合集 ↗">HuggingFace Collection ↗</a><a href="https://huggingface.co/inclusionAI/MergeBench-VL" target="_blank" rel="noopener noreferrer">MergeBench-VL ↗</a><a href="mailto:yelan.lj@antgroup.com,yanhong.sjtu@gmail.com" data-zh="联系作者">Contact</a></div></div>
 </footer>
 <noscript><p class="wrap">Enable JavaScript to explore the benchmark tables: <a href="https://huggingface.co/collections/inclusionAI/uni-merge">view the released model cards</a>.</p></noscript>
 <script type="application/json" id="model-data">
@@ -11532,6 +12085,446 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
   }
 }
 </script>
+
+<script type="application/json" id="model-data-embodied">
+{
+  "9B": {
+    "model": "inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1",
+    "base": {
+      "name": "Qwen/Qwen3.5-9B",
+      "url": "https://huggingface.co/Qwen/Qwen3.5-9B"
+    },
+    "headers": {
+      "highlights": [
+        "Metric",
+        "Base",
+        "Merged",
+        "Score / Gain"
+      ],
+      "family": [
+        "Model",
+        "Base",
+        "Method",
+        "General-7 Avg",
+        "Embodied-6 Avg",
+        "Fine-Grained-5 Avg",
+        "All-18 Avg"
+      ],
+      "roster": [
+        "Expert (HF Repo)",
+        "Group",
+        "Form",
+        "Embodied Perception Dimensions",
+        "Primary Gains"
+      ],
+      "common": [
+        "Benchmark",
+        "Modality",
+        "Base",
+        "WUDI",
+        "CADS-Flow",
+        "Merged",
+        "Δ vs Base"
+      ],
+      "matrix": [],
+      "llm": [
+        "Benchmark",
+        "Category",
+        "Best Single Expert",
+        "Base",
+        "Best Expert",
+        "Merged",
+        "Δ vs Base",
+        "MM-Gain (Full−Blind)"
+      ],
+      "mllm": [
+        "Benchmark",
+        "Category",
+        "Best Single Expert",
+        "Base",
+        "Best Expert",
+        "Merged",
+        "Δ vs Base",
+        "MM-Gain (Full−Blind)"
+      ],
+      "expertDetails": [],
+      "reasoning": [],
+      "specs": [
+        "Item",
+        "Value"
+      ]
+    },
+    "highlights": [
+      [
+        "All-18 Unified Average",
+        "65.90",
+        "71.92",
+        "+6.03 pp (18/18 gains)"
+      ],
+      [
+        "Embodied 6-Bench Average",
+        "57.95",
+        "69.30",
+        "+11.35 pp"
+      ],
+      [
+        "Fine-Grained 5-Bench Average",
+        "63.48",
+        "68.57",
+        "+5.09 pp"
+      ],
+      [
+        "General 7-Bench Retention",
+        "74.44",
+        "76.57",
+        "102.87% (+2.13 pp)"
+      ],
+      [
+        "Official imatrix GGUF (Q4_K_M / Q8_0 + mmproj-F16)",
+        "PPL 11.36",
+        "PPL 11.37 / 11.48",
+        "+0.09% / +1.05%"
+      ]
+    ],
+    "family": [
+      [
+        "Uni-Merge-Qwen3.5-9B-Embodied-9in1 *(this repo)*",
+        "Qwen3.5-9B",
+        "CalibFlow (λ_gen=1.0 · with-vision)",
+        "76.57% (+2.13)",
+        "69.30% (+11.35)",
+        "68.57% (+5.09)",
+        "71.92% (+6.03)"
+      ]
+    ],
+    "roster": [
+      [
+        {
+          "name": "Alibaba-DAMO-Academy/RynnBrain1.1-9B",
+          "url": "https://huggingface.co/Alibaba-DAMO-Academy/RynnBrain1.1-9B"
+        },
+        "Core Embodied",
+        "Full BF16",
+        "3D Spatial, Affordance & Embodied VQA (D1, D3)",
+        "RoboSpatial, RefSpatial, MMSI, EmbSpatial, vstar"
+      ],
+      [
+        {
+          "name": "x-square-robot/Wall-Brain-9B-0930",
+          "url": "https://huggingface.co/x-square-robot/Wall-Brain-9B-0930"
+        },
+        "Core Embodied",
+        "Full BF16",
+        "Multi-View Embodied Reasoning & Referring (D1–D4, D6)",
+        "CV-Bench, BLINK, RoboSpatial, RefSpatial, MMSI"
+      ],
+      [
+        {
+          "name": "YuhongLiu/SpatialASM-Qwen3.5-9B",
+          "url": "https://huggingface.co/YuhongLiu/SpatialASM-Qwen3.5-9B"
+        },
+        "Core Embodied",
+        "Full BF16",
+        "Egocentric & Perspective Spatial Alignment (D2)",
+        "BLINK, RefSpatial, EmbSpatial, ZoomBench"
+      ],
+      [
+        {
+          "name": "NU-World-Model-Embodied-AI/phyjudge-9B",
+          "url": "https://huggingface.co/NU-World-Model-Embodied-AI/phyjudge-9B"
+        },
+        "Core Embodied",
+        "PEFT LoRA",
+        "Physical Laws & Embodied Plausibility (D4, D6)",
+        "BLINK, EmbSpatial, ZoomBench, HallusionBench"
+      ],
+      [
+        {
+          "name": "OraRL/Video-ORA-9B",
+          "url": "https://huggingface.co/OraRL/Video-ORA-9B"
+        },
+        "External Perception",
+        "Full BF16",
+        "Video Spatio-Temporal Tracking & Zoom (D1, D3, D5)",
+        "EmbSpatial, ZoomBench, MMSI, RoboSpatial"
+      ],
+      [
+        {
+          "name": "inclusionAI/ZoomGain-9B",
+          "url": "https://huggingface.co/inclusionAI/ZoomGain-9B"
+        },
+        "External Perception",
+        "Full BF16",
+        "Fine-Grained High-Res Visual Zoom (D3, D4)",
+        "HR-Bench-4K, ZoomBench, RoboSpatial"
+      ],
+      [
+        {
+          "name": "hhj-ai/Evidence-RL-9B",
+          "url": "https://huggingface.co/hhj-ai/Evidence-RL-9B"
+        },
+        "External Perception",
+        "Full BF16",
+        "Counterfactual Evidence & Grounded Verification (D4, D6)",
+        "BLINK, HR-Bench-4K, MMStar, vstar"
+      ],
+      [
+        {
+          "name": "tencent/WeMM-Ecom-9B",
+          "url": "https://huggingface.co/tencent/WeMM-Ecom-9B"
+        },
+        "External Perception",
+        "Full BF16",
+        "Real-World Object & Attribute Recognition (D3, D4)",
+        "BLINK, HR-Bench-4K, vstar, MMSI"
+      ],
+      [
+        {
+          "name": "inclusionAI/VISTA-9B",
+          "url": "https://huggingface.co/inclusionAI/VISTA-9B"
+        },
+        "External Perception",
+        "Full BF16",
+        "2D Precision Grounding & Pointing (D3)",
+        "ScreenSpot-Pro, BLINK, HR-Bench-4K"
+      ]
+    ],
+    "common": [
+      [
+        "MMMU",
+        "MLLM",
+        "58.11",
+        "—",
+        "—",
+        "61.11",
+        "+3.00 pp"
+      ],
+      [
+        "IFEval",
+        "LLM",
+        "82.44",
+        "—",
+        "—",
+        "85.03",
+        "+2.59 pp"
+      ],
+      [
+        "MMStar",
+        "MLLM",
+        "66.80",
+        "—",
+        "—",
+        "69.27",
+        "+2.47 pp"
+      ],
+      [
+        "BBH",
+        "LLM",
+        "52.44",
+        "—",
+        "—",
+        "54.81",
+        "+2.37 pp"
+      ],
+      [
+        "C-Eval",
+        "LLM",
+        "77.19",
+        "—",
+        "—",
+        "79.49",
+        "+2.30 pp"
+      ],
+      [
+        "MMBench-EN",
+        "MLLM",
+        "89.90",
+        "—",
+        "—",
+        "91.50",
+        "+1.60 pp"
+      ],
+      [
+        "ARC-Challenge",
+        "LLM",
+        "94.20",
+        "—",
+        "—",
+        "94.80",
+        "+0.60 pp"
+      ],
+      [
+        "General-7 Average",
+        "All-7",
+        "74.44",
+        "—",
+        "—",
+        "76.57",
+        "+2.13 pp (102.87%)"
+      ]
+    ],
+    "matrix": [],
+    "llm": [],
+    "mllm": [
+      [
+        "RefSpatial-Bench",
+        "Vertical",
+        "RynnBrain1.1 / Wall-Brain",
+        "47.29",
+        "—",
+        "66.43",
+        "+19.14 pp",
+        "—"
+      ],
+      [
+        "MMSI-Bench",
+        "Vertical",
+        "RynnBrain1.1 / Wall-Brain",
+        "25.90",
+        "—",
+        "43.10",
+        "+17.20 pp",
+        "-4.90 → +11.10 (+16.00)"
+      ],
+      [
+        "RoboSpatial-Home",
+        "Vertical",
+        "RynnBrain1.1 / Wall-Brain",
+        "53.84",
+        "—",
+        "66.06",
+        "+12.22 pp",
+        "—"
+      ],
+      [
+        "EmbSpatial",
+        "Vertical",
+        "RynnBrain1.1 / SpatialASM",
+        "70.50",
+        "—",
+        "81.30",
+        "+10.80 pp",
+        "—"
+      ],
+      [
+        "ScreenSpot-Pro",
+        "General",
+        "VISTA-9B",
+        "41.43",
+        "—",
+        "49.72",
+        "+8.29 pp",
+        "—"
+      ],
+      [
+        "HR-Bench-4K",
+        "General",
+        "ZoomGain-9B / Evidence-RL",
+        "72.12",
+        "—",
+        "78.62",
+        "+6.50 pp",
+        "—"
+      ],
+      [
+        "BLINK",
+        "Vertical",
+        "Wall-Brain / SpatialASM",
+        "62.91",
+        "—",
+        "69.23",
+        "+6.32 pp",
+        "+25.25 → +30.51 (+5.26)"
+      ],
+      [
+        "ZoomBench",
+        "General",
+        "ZoomGain-9B / Video-ORA",
+        "48.46",
+        "—",
+        "52.84",
+        "+4.38 pp",
+        "—"
+      ],
+      [
+        "vstar",
+        "General",
+        "RynnBrain1.1 / WeMM-Ecom",
+        "81.15",
+        "—",
+        "85.34",
+        "+4.19 pp",
+        "—"
+      ],
+      [
+        "CV-Bench",
+        "Vertical",
+        "Wall-Brain-9B",
+        "87.26",
+        "—",
+        "89.65",
+        "+2.39 pp",
+        "+32.75 → +38.40 (+5.65)"
+      ],
+      [
+        "HallusionBench",
+        "General",
+        "phyjudge-9B / Evidence-RL",
+        "74.24",
+        "—",
+        "76.34",
+        "+2.10 pp",
+        "—"
+      ],
+      [
+        "Embodied 6-Bench Average",
+        "Vertical",
+        "4 Core Embodied + 5 Perception",
+        "57.95",
+        "—",
+        "69.30",
+        "+11.35 pp",
+        "Anti-Shortcut Verified"
+      ],
+      [
+        "Fine-Grained 5-Bench Average",
+        "General",
+        "5 External Perception Experts",
+        "63.48",
+        "—",
+        "68.57",
+        "+5.09 pp",
+        "—"
+      ]
+    ],
+    "expertDetails": [],
+    "reasoning": [],
+    "specs": [
+      [
+        "Base Backbone",
+        "Qwen/Qwen3.5-9B (bfloat16)"
+      ],
+      [
+        "Merged Specialists",
+        "9 Screened MLLM Specialists (4 Core Embodied + 5 External Perception · 8 Full BF16 + 1 PEFT LoRA)"
+      ],
+      [
+        "Merging Method",
+        "CalibFlow (λ_gen=1.0, with-vision, exclude_text_only)"
+      ],
+      [
+        "Official GGUF",
+        "gguf/ (Q8_0 9.12 GiB · imatrix Q4_K_M 6.14 GiB · mmproj-F16 875.6 MiB · SHA256SUMS)"
+      ],
+      [
+        "License",
+        "Apache-2.0 (subject to upstream checkpoint licenses)"
+      ]
+    ],
+    "vllm": "vllm serve inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1 --dtype bfloat16 --max-model-len 16384"
+  }
+}
+</script>
 <script type="application/json" id="model-data-qwen4">
 {
   "35B-A3B": {
@@ -12126,7 +13119,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"THUSI-Lab/GameScaling-2B-S3","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"vertical","domain":"game_interactive","modality":"MLLM","dl30":4422,"likes":16,"lic":"Apache-2.0","bench":"OpenHA / ViZDoom","benchesA":["Game-Action-Probe"],"releasedIn":[]},
 {"repo":"tencent/WeMM-Video-2B","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":4692,"likes":31,"lic":"Apache-2.0","bench":"Bilingual Audio-Video Understanding 2B","benchesA":["HRBench-8k","VSI-Bench","BLINK"],"releasedIn":[]},
 {"repo":"typhoon-ai/typhoon-ocr2-2b","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":3149,"likes":20,"lic":"Apache-2.0","bench":"Thai/EN Layout, Table & Formula OCR 2B","benchesA":["DocVQA-val","olmOCR-bench"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
-{"repo":"tencent/WePocketModel1.0-2B","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":4443,"likes":5,"lic":"Apache-2.0","bench":"Tencent On-Device Mobile Pocket Agent 2B (WePM · arXiv:2611.27365)","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
+{"repo":"tencent/WePocketModel1.0-2B","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":4443,"likes":5,"lic":"Apache-2.0","bench":"Tencent On-Device Mobile Pocket Agent 2B","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"infly/Infinity-Parser2-Flash","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":1910,"likes":43,"lic":"Apache-2.0","bench":"High-Speed Document, Formula & Chem OCR 2B","benchesA":["DocVQA-val","olmOCR-bench"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"AminiTech/Soma-1X-lite","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":3099,"likes":50,"lic":"Apache-2.0","bench":"Multilingual Doc Intelligence · OmniParse 84.4","benchesA":["DocVQA-val","olmOCR-bench"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"tencent/WeMM-Ecom-2B","scale":"2B","verifiedBase":"Qwen/Qwen3.5-2B","tier":"vertical","domain":"ecommerce","modality":"MLLM","dl30":3988,"likes":8,"lic":"Apache-2.0","bench":"Multimodal E-Commerce","benchesA":["EcomMM-test"],"releasedIn":["Domain-Mix-16in1"]},
@@ -12179,7 +13172,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"vultr/VultronRetrieverCore-Qwen3.5-4.5B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"vertical","domain":"multilingual_rag","modality":"MLLM","dl30":6591,"likes":4,"lic":"Apache-2.0","bench":"6-Language Visual Document ColBERT Retriever 4B","benchesA":["RULER","FRAMES","FLORES-200"],"releasedIn":[]},
 {"repo":"Qwen/Qwen-Drive-1.0-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":6776,"likes":240,"lic":"Apache-2.0","bench":"Official Qwen Autonomous Driving 3D Planning 4B","benchesA":["ViewSpatial-Bench","EmbSpatial"],"releasedIn":[]},
 {"repo":"allenai/DR-Tulu2-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"general","domain":"tool_struct","modality":"LLM","dl30":9579,"likes":99,"lic":"Apache-2.0","bench":"Deep Research Tool RL · Trend 23","benchesA":["BFCL-v4","JSON-Schema-Pass"],"releasedIn":[]},
-{"repo":"tencent/WePocketModel1.0-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":5187,"likes":16,"lic":"Apache-2.0","bench":"Tencent Edge Personal Multimodal Agent 4B (WePM · arXiv:2611.27365)","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
+{"repo":"tencent/WePocketModel1.0-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":5187,"likes":16,"lic":"Apache-2.0","bench":"Tencent Edge Personal Multimodal Agent 4B","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"nvidia/NV-Reason-CT","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"vertical","domain":"medical_bio","modality":"MLLM","dl30":3749,"likes":99,"lic":"openmdw-1.1","bench":"NVIDIA 3D Chest/Abdomen CT Radiology CoT SOTA","benchesA":["MedQA-test","VQA-RAD-test"],"releasedIn":[]},
 {"repo":"tencent/OmniEVIE-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"vertical","domain":"multilingual_rag","modality":"MLLM","dl30":4502,"likes":137,"lic":"Apache-2.0","bench":"Omni Multi-Vector Retrieval · MMEB 190-Task #1","benchesA":["RULER","FRAMES","FLORES-200"],"releasedIn":[]},
 {"repo":"tencent/WeMM-Ecom-4B","scale":"4B","verifiedBase":"Qwen/Qwen3.5-4B","tier":"vertical","domain":"ecommerce","modality":"MLLM","dl30":3888,"likes":7,"lic":"Apache-2.0","bench":"Multimodal E-Commerce","benchesA":["EcomMM-test"],"releasedIn":["Domain-Mix-16in1"]},
@@ -12262,10 +13255,10 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"empero-ai/Qwen3.8-9B-Distill","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"LLM","dl30":4342,"likes":245,"lic":"Apache-2.0","bench":"Qwen3.8 2.4T→9B CoT Reasoning Distill","benchesA":["MATH-500","GPQA-Diamond"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"LLM","dl30":2476,"likes":111,"lic":"Apache-2.0","bench":"DeepSeek-V4 Reasoning Style Distill 9B","benchesA":["AIME-2025","MATH-500","GPQA-Diamond"],"releasedIn":[]},
 {"repo":"ConnorYU/Qwen3.5-9B-GRPO-ifeval-v0-think-step200","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"ifeval_safety","modality":"LLM","dl30":3983,"likes":0,"lic":"Pending","bench":"Verifiable Hard-Constraint IFEval GRPO","benchesA":["IFEval","Multi-IF"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
-{"repo":"tencent/WeMM-Ecom-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"ecommerce","modality":"MLLM","dl30":4168,"likes":9,"lic":"Apache-2.0","bench":"28 E-Com + 64 General (+0.83)","benchesA":["EcomMM-test"],"releasedIn":["Domain-Mix-16in1"]},
+{"repo":"tencent/WeMM-Ecom-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"ecommerce","modality":"MLLM","dl30":4168,"likes":9,"lic":"Apache-2.0","bench":"28 E-Com + 64 General (+0.83)","benchesA":["EcomMM-test"],"releasedIn":["Domain-Mix-16in1","Embodied-9in1"]},
 {"repo":"tencent/WeMM-Video-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":5520,"likes":21,"lic":"Apache-2.0","bench":"Bilingual Audio-Video Temporal Understanding 9B","benchesA":["HRBench-8k","VSI-Bench","BLINK"],"releasedIn":[]},
 {"repo":"THUSI-Lab/GameScaling-9B-S3","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"game_interactive","modality":"MLLM","dl30":2883,"likes":10,"lic":"Apache-2.0","bench":"OpenHA / ViZDoom 9B Game Agent","benchesA":["Game-Action-Probe"],"releasedIn":[]},
-{"repo":"inclusionAI/ZoomGain-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":1347,"likes":19,"lic":"Unspecified","bench":"Global-to-Zoom Fine-Grained Visual Perception RL 9B","benchesA":["HRBench-8k","VSI-Bench","BLINK"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
+{"repo":"inclusionAI/ZoomGain-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":1347,"likes":19,"lic":"Unspecified","bench":"Global-to-Zoom Fine-Grained Visual Perception RL 9B","benchesA":["HRBench-8k","VSI-Bench","BLINK"],"releasedIn":["Domain-Mix-16in1","General-10in1","Embodied-9in1"]},
 {"repo":"allenai/tmax-9b","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"coding_swe","modality":"LLM","dl30":2361,"likes":21,"lic":"Apache-2.0","bench":"Ai2 Terminal-Bench 2.0 ~27% DPPO CLI Agent 9B","benchesA":["HumanEval-Plus","LiveCodeBench"],"releasedIn":[]},
 {"repo":"FreedomIntelligence/HuatuoGPT-3-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"medical_bio","modality":"LLM","dl30":1983,"likes":12,"lic":"Apache-2.0","bench":"CUHK-SZ Clinical Medical Reasoning 9B","benchesA":["MedQA-test","MedMCQA-val"],"releasedIn":["Domain-Mix-16in1"]},
 {"repo":"datalab-to/lift","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":1693,"likes":212,"lic":"openrail","bench":"Schema-Constrained Long PDF JSON Extraction 9B","benchesA":["DocVQA-val","olmOCR-bench"],"releasedIn":[]},
@@ -12273,7 +13266,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"HemmingwayAI/Astrea-R8-Chat-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"writing_rp","modality":"LLM","dl30":2424,"likes":27,"lic":"Apache-2.0","bench":"Low-Slop (2.5) Creative Writing & Natural Chat 9B","benchesA":["IFEval"],"releasedIn":[]},
 {"repo":"tencent/UI-Mate-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":2051,"likes":29,"lic":"Apache-2.0","bench":"OSWorld-Verified · WAA 61.7","benchesA":["ScreenSpot-Pro"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"empero-ai/Qwythos-9B-Claude-Mythos-5-1M","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"multilingual_rag","modality":"LLM","dl30":2363,"likes":1028,"lic":"Apache-2.0","bench":"1M Long-Context Deep Reasoning Specialist 9B","benchesA":["RULER","FRAMES","FLORES-200"],"releasedIn":[]},
-{"repo":"inclusionAI/VISTA-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":1712,"likes":17,"lic":"Apache-2.0","bench":"View-Consistent Self-Verified GUI Grounding 9B","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
+{"repo":"inclusionAI/VISTA-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":1712,"likes":17,"lic":"Apache-2.0","bench":"View-Consistent Self-Verified GUI Grounding 9B","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1","Embodied-9in1"]},
 {"repo":"microsoft/Sico-GUI-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"gui_web","modality":"MLLM","dl30":6993,"likes":26,"lic":"MIT","bench":"GUI 61.5 vs 45.4","benchesA":["ScreenSpot-Pro","UI-Vision"],"releasedIn":["Domain-Mix-16in1","General-10in1"]},
 {"repo":"IndexTeam/Index-Translate-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"multilingual_rag","modality":"LLM","dl30":2899,"likes":51,"lic":"Apache-2.0","bench":"150-Language Instruction Translation SOTA 9B","benchesA":["RULER","FRAMES","FLORES-200"],"releasedIn":["Domain-Mix-16in1"]},
 {"repo":"inclusionAI/ZwZ2-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":1508,"likes":17,"lic":"Pending","bench":"Fine-Grained Perception","benchesA":["HRBench-8k","RefCOCO-Suite"],"releasedIn":[]},
@@ -12302,7 +13295,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"DJLougen/Qwen3.5-9B-Math-GraphCalc","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B-Base","tier":"general","domain":"math_formal","modality":"LLM","dl30":167,"likes":6,"lic":"Apache-2.0","bench":"Mathematical & Graphing Calculator Reasoning 9B","benchesA":["AIME-2025","MATH-500","GPQA-Diamond","MathVista"],"releasedIn":[]},
 {"repo":"Boesgaard/Concise-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"LLM","dl30":553,"likes":2,"lic":"Apache-2.0","bench":"Concise Non-Redundant Chain-of-Thought Reasoning 9B","benchesA":["AIME-2025","MATH-500","GPQA-Diamond","MathVista"],"releasedIn":[]},
 {"repo":"kai-os/Carnice-9b","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"tool_struct","modality":"LLM","dl30":476,"likes":193,"lic":"Apache-2.0","bench":"High-Star Hermes-Agent Tool-Calling Specialist 9B","benchesA":["BFCL-v4","JSON-Schema-Pass"],"releasedIn":[]},
-{"repo":"Alibaba-DAMO-Academy/RynnBrain1.1-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":405,"likes":4,"lic":"Apache-2.0","bench":"DAMO 9B Embodied Brain & 3D Grounding Planner","benchesA":["ViewSpatial-Bench","EmbSpatial"],"releasedIn":["Domain-Mix-16in1"]},
+{"repo":"Alibaba-DAMO-Academy/RynnBrain1.1-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":405,"likes":4,"lic":"Apache-2.0","bench":"DAMO 9B Embodied Brain & 3D Grounding Planner","benchesA":["ViewSpatial-Bench","EmbSpatial"],"releasedIn":["Domain-Mix-16in1","Embodied-9in1"]},
 {"repo":"lhpku20010120/Omni-Edu-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B-Base","tier":"general","domain":"math_formal","modality":"MLLM","dl30":240,"likes":7,"lic":"Apache-2.0","bench":"K-12 Multimodal STEM Solving & Error Diagnosis 9B","benchesA":["MathVista","MMMU-Pro","MATH-500"],"releasedIn":[]},
 {"repo":"agentscope-ai/Piccolo-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"tool_struct","modality":"LLM","dl30":238,"likes":2,"lic":"Apache-2.0","bench":"Multi-Round Tool Execution Agent 9B","benchesA":["BFCL-v4","JSON-Schema-Pass"],"releasedIn":[]},
 {"repo":"mirazrafi/NSFW-RP-RolePlay-LoRA-Qwen-3.5-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"writing_rp","modality":"LLM","dl30":395,"likes":19,"lic":"Apache-2.0","bench":"Persona Consistency Roleplay LoRA 9B","benchesA":[],"releasedIn":[]},
@@ -12311,13 +13304,13 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"cometadata/funding-extraction-qwen3.5-9B-non-thinking-artifact-data-mix-grpo-mixed-reward","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"tool_struct","modality":"LLM","dl30":232,"likes":0,"lic":"Apache-2.0","bench":"Structured Document Extraction 9B","benchesA":["DocVQA-val","InfoVQA-val"],"releasedIn":[]},
 {"repo":"nanozyme/PathoVerse","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"medical_bio","modality":"MLLM","dl30":238,"likes":1,"lic":"MIT","bench":"Computational Pathology Multimodal LoRA","benchesA":["PathVQA-test","VQA-RAD-test"],"releasedIn":[]},
 {"repo":"TeichAI/Qwen3.5-9B-Fable-5-v1","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"tool_struct","modality":"LLM","dl30":132,"likes":14,"lic":"Apache-2.0","bench":"Multi-Turn Reasoning & Tool Calling SFT","benchesA":["BFCL-v4"],"releasedIn":[]},
-{"repo":"OraRL/Video-ORA-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":126,"likes":12,"lic":"Apache-2.0","bench":"Open-Ended Video Causal & Multi-Event Reasoning RL 9B","benchesA":["MMMU-Pro","MathVista"],"releasedIn":[]},
+{"repo":"OraRL/Video-ORA-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":126,"likes":12,"lic":"Apache-2.0","bench":"Open-Ended Video Causal & Multi-Event Reasoning RL 9B","benchesA":["MMMU-Pro","MathVista"],"releasedIn":["Embodied-9in1"]},
 {"repo":"open-zzrl/Qwen3.5-9B-Trace-Inversion","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"LLM","dl30":66,"likes":2,"lic":"Apache-2.0","bench":"Math Trace-Inversion RL 9B","benchesA":["MATH-500","AIME-2025"],"releasedIn":[]},
 {"repo":"adidukrembzuai/MedChain-R1-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"medical_bio","modality":"MLLM","dl30":35,"likes":0,"lic":"Apache-2.0","bench":"MedSG-Bench SOTA · Acc 84.9","benchesA":["MedSG-Bench","VQA-RAD-test"],"releasedIn":["Domain-Mix-16in1"]},
 {"repo":"SpatialAxiom/SpatialAxiom-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"fine_grained_spatial","modality":"MLLM","dl30":132,"likes":18,"lic":"CC-BY-NC","bench":"8-Spatial SOTA · MindCube 92.5","benchesA":["VSI-Bench","BLINK","ViewSpatial-Bench","MindCube-Tiny"],"releasedIn":[]},
 {"repo":"OpenTensorLab/Qwen3.5-9B-Signature","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":123,"likes":1,"lic":"Apache-2.0","bench":"Document OCR & Signature Verification","benchesA":["DocVQA-val","olmOCR-bench"],"releasedIn":[]},
 {"repo":"MirroS-Lab/Code-as-World-VL-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":100,"likes":6,"lic":"Apache-2.0","bench":"Quantitative Physical Video & Trajectory Reasoning 9B","benchesA":["MathVista","MMMU-Pro"],"releasedIn":[]},
-{"repo":"hhj-ai/Evidence-RL-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":47,"likes":1,"lic":"Apache-2.0","bench":"Evidence-Intensive Visual Reasoning RL · Anti-Hallucination","benchesA":["MathVista","MMMU-Pro","HallusionBench"],"releasedIn":[]},
+{"repo":"hhj-ai/Evidence-RL-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":47,"likes":1,"lic":"Apache-2.0","bench":"Evidence-Intensive Visual Reasoning RL · Anti-Hallucination","benchesA":["MathVista","MMMU-Pro","HallusionBench"],"releasedIn":["Embodied-9in1"]},
 {"repo":"yuanqianhao/Vision-OPD-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"math_formal","modality":"MLLM","dl30":97,"likes":1,"lic":"Apache-2.0","bench":"On-Policy Visual Self-Distillation Reasoning 9B","benchesA":["MathVista","HRBench-8k","MMMU-Pro"],"releasedIn":[]},
 {"repo":"Mindcraft-CE/Andy-4.2","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"game_interactive","modality":"MLLM","dl30":55,"likes":18,"lic":"Pending","bench":"Minecraft Autonomous Game Agent","benchesA":["Game-Action-Probe"],"releasedIn":[]},
 {"repo":"RoboHarness-RL/RoboHarness-RL-Qwen3.5-9B-RoboTwin","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":108,"likes":0,"lic":"Apache-2.0","bench":"RoboTwin 2.0 44.0% vs 20.0%","benchesA":["ViewSpatial-Bench","EmbSpatial"],"releasedIn":[]},
@@ -12326,7 +13319,7 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"nbeerbower/Qwen3.5-9B-Writing-DPO","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"writing_rp","modality":"LLM","dl30":58,"likes":8,"lic":"Pending","bench":"Narrative Prose Preference DPO · Gutenberg","benchesA":[],"releasedIn":[]},
 {"repo":"Reponx/Network-Cloud-Ops-Engineer-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"security_web3","modality":"LLM","dl30":45,"likes":5,"lic":"Apache-2.0","bench":"Network Security & Cloud Ops Engineer 9B","benchesA":["CyberSecEval","DevOps-Bench"],"releasedIn":[]},
 {"repo":"manifesta/scientific-chart-qa-lora-qwen3.5-9b","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"ocr_doc_chart","modality":"MLLM","dl30":388,"likes":0,"lic":"Apache-2.0","bench":"Scientific ChartQA LoRA 9B","benchesA":["ChartQA-test","DocVQA-val"],"releasedIn":[]},
-{"repo":"NU-World-Model-Embodied-AI/phyjudge-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":20,"likes":5,"lic":"Apache-2.0","bench":"Embodied Physical Plausibility VLM","benchesA":["ViewSpatial-Bench","MindCube-Tiny"],"releasedIn":[]},
+{"repo":"NU-World-Model-Embodied-AI/phyjudge-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":20,"likes":5,"lic":"Apache-2.0","bench":"Embodied Physical Plausibility VLM","benchesA":["ViewSpatial-Bench","MindCube-Tiny"],"releasedIn":["Embodied-9in1"]},
 {"repo":"ZaoKing/khudi-finance-v0-3-arithmetic-candidate","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"finance_law","modality":"LLM","dl30":19,"likes":0,"lic":"Pending","bench":"Financial Arithmetic Reasoning LoRA 9B","benchesA":["FinEval","FinQA"],"releasedIn":[]},
 {"repo":"danielcherubini/Qwen3.5-DeltaCoder-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"general","domain":"coding_swe","modality":"LLM","dl30":0,"likes":13,"lic":"Apache-2.0","bench":"Code Self-Correction & Tool Reliability DPO","benchesA":["HumanEval-Plus","BFCL-v4"],"releasedIn":[]},
 {"repo":"KU-DFI/TelecomGPT-R1","scale":"27B","verifiedBase":"Qwen/Qwen3.5-27B","tier":"vertical","domain":"security_web3","modality":"LLM","dl30":90322,"likes":36,"lic":"Apache-2.0","bench":"GSMA Open Telco Leaderboard #1 · 3GPP Reasoning 27B","benchesA":["CyberSecEval","DevOps-Bench"],"releasedIn":[]},
@@ -12570,7 +13563,9 @@ footer .footer-links .button { min-height: 30px; padding: 4px 11px; font-size: 1
 {"repo":"kai-os/gemma4-31b-Opus-4.6-reasoning","scale":"31B","verifiedBase":"google/gemma-4-31B-it","tier":"general","domain":"math_formal","modality":"LLM","dl30":79,"likes":165,"lic":"Apache-2.0","bench":"Most-Liked Gemma-4-31B Reasoning PEFT LoRA (165★, Opus-4.6 Reasoning Distill)","benchesA":["GPQA-Diamond","MATH-500"],"releasedIn":[]},
 {"repo":"sthanika-ai/Sieve-31B","scale":"31B","verifiedBase":"google/gemma-4-31B-it","tier":"general","domain":"tool_struct","modality":"LLM","dl30":74,"likes":10,"lic":"Apache-2.0","bench":"Sieve PEFT LoRA Typed Decision Adapter","benchesA":["Decision-Index-0.3","Jev-Decisions"],"releasedIn":[]},
 {"repo":"infinitylogesh/GUI-Decisions-31B","scale":"31B","verifiedBase":"google/gemma-4-31B-it","tier":"general","domain":"gui_web","modality":"MLLM","dl30":72,"likes":3,"lic":"Apache-2.0","bench":"Multimodal Computer-Use Slot-Reading GUI Decision Agent (190 ms/step, 3.3× faster than JSON)","benchesA":["ScreenSpot-Pro","OSWorld","UI-Vision"],"releasedIn":[]},
-{"repo":"aihpi/gemma-4-31b-protokoll","scale":"31B","verifiedBase":"google/gemma-4-31B-it","tier":"vertical","domain":"finance_law","modality":"LLM","dl30":25,"likes":4,"lic":"Gemma","bench":"HPI German Parliamentary/Committee Protocol Generation PEFT LoRA","benchesA":["DE-Protocol-Bench"],"releasedIn":[]}
+{"repo":"aihpi/gemma-4-31b-protokoll","scale":"31B","verifiedBase":"google/gemma-4-31B-it","tier":"vertical","domain":"finance_law","modality":"LLM","dl30":25,"likes":4,"lic":"Gemma","bench":"HPI German Parliamentary/Committee Protocol Generation PEFT LoRA","benchesA":["DE-Protocol-Bench"],"releasedIn":[]},
+{"repo":"x-square-robot/Wall-Brain-9B-0930","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":168,"likes":3,"lic":"Apache-2.0","bench":"Multi-View Embodied Reasoning, Affordance & Spatial Referring 9B (D1–D4, D6)","benchesA":["CV-Bench","BLINK","RoboSpatial-Home","RefSpatial-Bench","MMSI-Bench"],"releasedIn":["Embodied-9in1"]},
+{"repo":"YuhongLiu/SpatialASM-Qwen3.5-9B","scale":"9B","verifiedBase":"Qwen/Qwen3.5-9B","tier":"vertical","domain":"embodied_robotics","modality":"MLLM","dl30":31,"likes":0,"lic":"Apache-2.0","bench":"Egocentric & Perspective 3D Spatial Alignment Specialist 9B (D2)","benchesA":["BLINK","RefSpatial-Bench","EmbSpatial","ZoomBench"],"releasedIn":["Embodied-9in1"]}
 ]
 </script>
 <script>
@@ -12586,8 +13581,10 @@ const modelData = JSON.parse($("model-data").textContent);
 // The HTML-escaped script ID resolves to the same DOM ID without the raw shorthand in source.
 const modelDataMix16 = JSON.parse($("model-data-mix"+16).textContent);
 const modelDataQwen4 = JSON.parse($("model-data-qwen4").textContent);
+const modelDataEmbodied = JSON.parse($("model-data-embodied").textContent);
 const GGUF_REPOS = Object.freeze({
   "inclusionAI/Uni-Merge-Qwen4-35B-A3B-General-10in1": "inclusionAI/Uni-Merge-Qwen4-35B-A3B-General-10in1/tree/main/gguf",
+  "inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1": "inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1/tree/main/gguf",
   "inclusionAI/Uni-Merge-Qwen3.5-9B-DomainMix-16in1": "inclusionAI/Uni-Merge-Qwen3.5-9B-DomainMix-16in1/tree/main/gguf",
   "inclusionAI/Uni-Merge-Qwen3.5-9B-General-10in1": "inclusionAI/Uni-Merge-Qwen3.5-9B-General-10in1/tree/main/gguf",
   "inclusionAI/Uni-Merge-Qwen3.5-4B-DomainMix-16in1": "inclusionAI/Uni-Merge-Qwen3.5-4B-DomainMix-16in1/tree/main/gguf",
@@ -12626,16 +13623,28 @@ const RESEARCH_PAPERS = [
     pdfHref: "https://arxiv.org/pdf/2612.44671"
   },
   {
-    name: ["Uni-merge & TR-CalibFlow-MoE","Uni-merge & TR-CalibFlow-MoE"],
-    visual: ["3D MoE Slice · Trust-Region · SparseDelta","3D MoE 切片 · 信赖域 · SparseDelta"],
-    baselines: ["tr-calibflow","calibflow"],
+    name: ["InvSpec","InvSpec"],
+    visual: ["Quadruple-Invariant Cholesky · RDR-8 + CoNorm","四重不变单 Cholesky · RDR-8 + CoNorm"],
+    baselines: ["invspec"],
     summary: [
-      "Unified merging system from dense to 100B+ MoE.",
-      "稠密与百亿稀疏 MoE 统一系统架构"
+      "Single-Cholesky 23–35× faster solver, #1 Pareto across 25 benchmarks.",
+      "单 Cholesky 提速 23–35×，25 榜帕累托第 1"
     ],
-    label: ["0.8B → 125B MoE","0.8B → 125B MoE"],
+    label: ["RDR-8 · 23–35×","RDR-8 · 23–35×"],
     statusKind: "report",
-    href: "https://github.com/inclusionAI/Uni-merge"
+    href: "https://github.com/inclusionAI/Uni-merge#methods"
+  },
+  {
+    name: ["PythaFold","PythaFold"],
+    visual: ["0 GB Gram · Block-Foldable MoE Router Transport","0 GB Gram · 块级可折叠 MoE 路由传输"],
+    baselines: ["pythafold"],
+    summary: [
+      "Zero-Gram transport unlocking all 40/40 MoE Top-K routers (+3.27 pp on 35B MoE).",
+      "零 Gram 块级折叠传输，原生解锁 40/40 层 MoE 路由器（35B MoE +3.27 pp）"
+    ],
+    label: ["0 GB Gram · MoE","0 GB Gram · MoE"],
+    statusKind: "report",
+    href: "https://github.com/inclusionAI/Uni-merge#methods"
   }
 ];
 const MERGEBENCH_BACKBONES = [
@@ -12643,6 +13652,15 @@ const MERGEBENCH_BACKBONES = [
   {name:"Gemma-4-12B-IT", base:55.10, expert:68.81, experts:MERGEBENCH_HUB+"/tree/main/experts/Gemma-4-12B-IT"}
 ];
 const RELEASE_SERIES = Object.freeze({
+  "Embodied-9in1": Object.freeze({
+    label: "Embodied-9in1", positioning: ["Embodied Perception Flagship","具身感知旗舰"], models: modelDataEmbodied, defaultScale: "9B",
+    experts: 9, rosterNote: ["4 Core Embodied + 5 External Perception (8 Full + 1 LoRA)","4 具身核心 + 5 视觉感知（8 全参 + 1 LoRA）"],
+    scaleOrder: ["9B"],
+    settings: [
+      {label:["Setting","融合设置"],value:["9-in-1 · Embodied & Spatial Perception (4 Core Embodied + 5 Perception · 8 Full + 1 LoRA)","九合一 · 具身与空间感知旗舰（4 具身核心 + 5 外部感知 · 8 全参 + 1 LoRA）"]},
+      {label:["Base Family","基座系列"],value:["Qwen3.5-9B (All-18 +6.03 pp · Embodied-6 +11.35 pp · MM-Gain Verified)","Qwen3.5-9B（All-18 +6.03 · 具身 6 榜 +11.35 · 抗捷径 MM-Gain 核验）"]}
+    ]
+  }),
   "Qwen4-MoE-10in1": Object.freeze({
     label: "Qwen4-MoE-10in1", positioning: ["Sparse-MoE Hybrid Flagship","稀疏 MoE 混合旗舰"], models: modelDataQwen4, defaultScale: "35B-A3B",
     experts: 10, rosterNote: ["3 Full BF16 + 7 PEFT LoRA (6 LLM + 4 MLLM)", "3 全参 BF16 + 7 PEFT LoRA（6 LLM + 4 MLLM）"],
@@ -12763,23 +13781,27 @@ function watchMotion(element,update=()=>{},pauseClass="motion-paused"){
 const agentStages=[
   {
     num:"01",
-    title:["Discover & Audit","专家发现与合规审计"],
-    desc:["Same-base isomorphism check · Upstream license audit","同基座架构同构核验 · 上游许可证自动审计"]
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>',
+    title:["Audit & Route","审计与路由"],
+    desc:["6-Gate · Auto Solver","6 道体检 · 自动路由"]
   },
   {
     num:"02",
-    title:["Answer-Free Calib","无答案校准包构建"],
-    desc:["Train-only 16–256 samples · Strict anti-leakage validation","纯训练集 16–256 条采样 · 严格防评测泄露校验"]
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+    title:["Calib Pack","无答案校准"],
+    desc:["16–256 · Zero Leak","16–256 条 · 零泄露"]
   },
   {
     num:"03",
-    title:["Dry-Run Plan","融合范围与多卡预检"],
-    desc:["Vision isolation (exclude_text_only) · GPU & routing plan","自动视觉隔离（exclude_text_only）· 显存与路由规划"]
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg>',
+    title:["Merge Plan","预检与规划"],
+    desc:["Vision Lock · Dry-Run","视觉隔离 · 多卡预检"]
   },
   {
     num:"04",
-    title:["Unified Export","一键融合与标准交付"],
-    desc:["Standard HF BF16 & GGUF weights · Ready for vLLM & Ollama","输出标准 HF / GGUF 权重 · 即插即用部署"]
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>',
+    title:["Export Model","标准导出"],
+    desc:["HF BF16 · GGUF","BF16 · GGUF 直出"]
   }
 ];
 let completedSteps=0;
@@ -12795,8 +13817,9 @@ function renderAgentWorkflow(){
     const cls="aw-step"+(isDone?" is-done":isRunning?" is-running":"");
     const badge=isDone?checkSvg:stage.num;
     const card='<div class="'+cls+'" data-aw-idx="'+i+'" tabindex="0" role="button" aria-label="'+esc(stage.num+" "+tr(...stage.title))+'">'+
-      '<div class="aw-step-top"><span class="aw-badge">'+badge+'</span><span class="aw-step-title">'+esc(tr(...stage.title))+'</span></div>'+
-      '<p class="aw-step-desc">'+esc(tr(...stage.desc))+'</p></div>';
+      '<span class="aw-ico">'+stage.icon+'</span>'+
+      '<div class="aw-body"><div class="aw-step-top"><span class="aw-step-title">'+esc(tr(...stage.title))+'</span><span class="aw-badge">'+badge+'</span></div>'+
+      '<p class="aw-step-desc">'+esc(tr(...stage.desc))+'</p></div></div>';
     if(i===agentStages.length-1)return card;
     const linkCls="aw-link"+(isDone&&completedSteps>i+1?" is-done":isDone||isRunning?" is-flowing":"");
     return card+'<div class="'+linkCls+'" aria-hidden="true"><span class="aw-flow-dot"></span></div>';
@@ -12866,7 +13889,7 @@ function initFusionParticles(){
         '<radialGradient id="'+id+'"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".28" stop-color="'+color+'"/><stop offset=".55" stop-color="'+color+'" stop-opacity=".4"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>');
     }
     const circle=document.createElementNS(svg.namespaceURI,"circle");
-    circle.setAttribute("fill","url(#"+gradients.get(color)+")");
+    circle.setAttribute("fill","#fff");circle.setAttribute("stroke",color);circle.setAttribute("stroke-width","1.8");
     layer.append(circle);
     particles.push({path,circle,phase,duration,group,length:path.getTotalLength()});
   }
@@ -12925,7 +13948,7 @@ function initFusionParticles(){
       const beam=p.path===output,active=activeGroup>=0&&p.group===activeGroup;
       if(focusGroup!==activeGroup){
         p.circle.setAttribute("opacity",beam||active ? 1 : activeGroup<0 ? .88 : .26);
-        p.circle.setAttribute("r",active?10:beam?9:7);
+        p.circle.setAttribute("r",active?6:beam?4.8:4.1);
       }
       p.circle.setAttribute("cx",p.point.x);
       p.circle.setAttribute("cy",p.point.y);
@@ -12975,7 +13998,7 @@ const TASKS=[
 ];
 const svgText=(x,y,text,attrs="")=>'<text x="'+x+'" y="'+y+'" '+attrs+'>'+esc(text)+'</text>';
 const svgRect=(x,y,w,h,attrs="")=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" '+attrs+'/>';
-const taskColor=task=>task.modality==="MLLM"?(task.tier==="general"?"#0D9488":"#0F766E"):(task.tier==="general"?"#2563EB":"#1E4D9B");
+const taskColor=task=>"var(--"+task.modality.toLowerCase()+"-"+task.tier+")";
 const TASK_GROUPS=[
   {
     modality:"MLLM",tier:"general",
@@ -13013,113 +14036,162 @@ const FUSION_TASKS=TASK_GROUPS.flatMap(group=>[
     "Uni-merge 工具包支持接入任意数量的同类、同基座兼容专家，无需重新训练。"
   ]}
 ]);
+const verticalMap=matchMedia('(max-width: 849px)');
+verticalMap.addEventListener('change',drawFusion);
 function drawFusion() {
   stopFusionParticles();
-  const cx=634,cy=132.5;
-  const quads=[
-    {x:12,y:12,w:222,h:108,path:"M 234 108 C 242 127, 256 127, 296 127 L 486 127 C 534 127, 556 132.5, 594 132.5"},
-    {x:246,y:12,w:222,h:108,path:"M 468 66 C 530 66, 544 132.5, 594 132.5"},
-    {x:12,y:145,w:222,h:108,path:"M 234 157 C 242 138, 256 138, 296 138 L 486 138 C 534 138, 556 132.5, 594 132.5"},
-    {x:246,y:145,w:222,h:108,path:"M 468 199 C 530 199, 544 132.5, 594 132.5"}
-  ];
+  const phone=verticalMap.matches, stage=$("heroFusionSvg");
+  const [W,H,cx,cy]=phone?[400,692,200,364]:[1120,314,614,151];
+  stage.setAttribute('viewBox','0 0 '+W+' '+H);
+  const quadW=phone?184:208,quadH=phone?135:130;
+  const quads=TASK_GROUPS.map((group,i)=>({
+    x:(phone?[5,211]:[8,229])[i%2],y:(i<2?7:phone?154:177)
+  }));
+  const palette=['#1CB1A7','#0D8F87','#354BAB','#1D3078'];
+  const [ox,oy,sw]=phone?[17,421,366/306]:[805,12,1];
+  const f=n=>Math.round(n*100)/100;
+  const circle=(x,y,r,fill,extra='')=>'<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+r+'" fill="'+fill+'" '+extra+'/>';
+  const line=(d,stroke,w,alpha,extra='')=>'<path d="'+d+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-opacity="'+alpha+'" fill="none" '+extra+'/>';
+  const label=(x,y,t,sz,wt,fill,anchor="start")=>svgText(x,y,t,'font-size="'+sz+'" font-weight="'+wt+'" fill="'+fill+'" text-anchor="'+anchor+'"');
+  const bez=pts=>'M'+pts[0].join(' ')+' C'+pts.slice(1).map(p=>p.map(f).join(' ')).join(' ');
+  const col='#112955',teal='#0B7872',blue='#2D469F';
   let svg='<defs>'+
-    '<linearGradient id="fuseGradOut" x1="668" y1="132.5" x2="774" y2="132.5" gradientUnits="userSpaceOnUse"><stop stop-color="#0D9488"/><stop offset="1" stop-color="#2563EB"/></linearGradient>'+
-    '<linearGradient id="coreHexStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0D9488"/><stop offset="1" stop-color="#2563EB"/></linearGradient>'+
-    '<radialGradient id="coreGlowBg"><stop stop-color="#38BDF8" stop-opacity=".30"/><stop offset=".58" stop-color="#0D9488" stop-opacity=".12"/><stop offset="1" stop-color="#0D9488" stop-opacity="0"/></radialGradient>'+
-    '<linearGradient id="outputFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF5FE"/></linearGradient>'+
-    '<linearGradient id="barGen" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0D9488"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>'+
-    '<linearGradient id="barVert" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#1E4D9B"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>'+
-    quads.map((q,g)=>'<clipPath id="qClip'+g+'"><rect x="'+q.x+'" y="'+q.y+'" width="'+q.w+'" height="'+q.h+'" rx="12"/></clipPath>').join('')+'</defs>';
-  // Clean 2-tone cool Bezier streams from 2x2 quadrants (solid = General, subtle dash = Vertical)
-  TASK_GROUPS.forEach((group,g)=>{
-    const c=taskColor(group),d=quads[g].path;
-    svg+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-opacity=".20" stroke-width="2.4"/>'+
-      '<path data-flow-group="'+g+'" d="'+d+'" fill="none" stroke="'+c+'" style="color:'+c+'" stroke-opacity=".86" stroke-width="2.0" stroke-linecap="round" class="task-flow beam-anim delay'+(g%4)+'"/>';
-  });
-  svg+='<path d="M 668 132.5 L 774 132.5" stroke="url(#fuseGradOut)" stroke-opacity=".26" stroke-width="5" stroke-linecap="round"/>'+
-    '<path id="fusion-output" d="M 668 132.5 L 774 132.5" stroke="url(#fuseGradOut)" stroke-width="2.8" stroke-linecap="round" class="beam-anim"/>';
-  svg+='<g id="fusion-particles" pointer-events="none" aria-hidden="true"></g>';
-  // Left 2x2 daylight frosted-glass specialist quadrant grid (2-tone cool: Teal = MLLM, Ocean Blue = LLM)
-  TASK_GROUPS.forEach((group,g)=>{
-    const q=quads[g],c=taskColor(group),isVert=group.tier==="vertical";
-    svg+='<g class="fusion-category" data-group="'+g+'">';
-    svg+=svgRect(q.x,q.y,q.w,q.h,'class="quad-bg" rx="12" fill="'+c+'" fill-opacity="'+(isVert?".03":".06")+'" stroke="'+c+'" stroke-opacity="'+(isVert?".26":".34")+'"'+(isVert?' stroke-dasharray="5 3"':''));
-    svg+='<g transform="translate('+(q.x+9)+' '+(q.y+8)+') scale(.58)" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+group.badge+'</g>';
-    svg+=svgText(q.x+27,q.y+19,tr(...group.label),'class="mono" font-size="10.8" font-weight="750" fill="'+c+'"');
-    const moreIdx=g*4+3,moreTask=FUSION_TASKS[moreIdx],moreTitle=tr(...moreTask.name);
-    svg+='<g class="fusion-node '+(group.modality==="MLLM"?"mllm":"llm")+' more-node" style="color:'+c+'" data-task="'+moreIdx+'" tabindex="0" role="button" aria-label="'+esc(moreTitle)+'" aria-pressed="false"><title>'+esc(moreTitle+" · "+tr(...moreTask.desc))+'</title>';
-    svg+=svgRect(q.x+q.w-56,q.y+6,48,18,'class="node-outline" rx="9" fill="#FFFFFF" stroke="'+c+'" stroke-opacity=".50" stroke-dasharray="3 2"');
-    svg+=svgText(q.x+q.w-32,q.y+18,tr("+ more","+ 更多"),'class="mono" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+c+'"');
-    svg+='</g>';
-    for(let k=0;k<3;k++){
-      const idx=g*4+k,task=FUSION_TASKS[idx],title=tr(...task.name);
-      const px=q.x+10,py=q.y+28+k*25,pw=q.w-20,ph=21;
-      svg+='<g class="fusion-node '+(task.modality==="MLLM"?"mllm":"llm")+'" style="color:'+c+'" data-task="'+idx+'" tabindex="0" role="button" aria-label="'+esc(title)+'" aria-pressed="false"><title>'+esc(title+" · "+tr(...task.desc))+'</title>';
-      svg+=svgRect(px,py,pw,ph,'class="node-outline" rx="6" fill="#FFFFFF" fill-opacity=".86" stroke="'+c+'" stroke-opacity=".28"');
-      svg+=svgRect(px+4,py+3,15,15,'rx="4" fill="'+c+'" fill-opacity=".12"');
-      svg+='<g transform="translate('+(px+5.2)+' '+(py+4.2)+') scale(.52)" fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+task.icon+'</g>';
-      svg+=svgText(px+25,py+14.5,title,'font-size="11.5" font-weight="650" fill="#142654"');
+    '<linearGradient id="rim"><stop stop-color="#1D3078"/><stop offset=".36" stop-color="#354BAB"/><stop offset=".72" stop-color="#0D968E"/><stop offset="1" stop-color="#2ACDBD"/></linearGradient>'+
+    '<radialGradient id="bloom"><stop stop-color="#1CB1A7" stop-opacity=".28"/><stop offset="1" stop-color="#2ACDBD" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="barGen"><stop stop-color="#0D968E"/><stop offset="1" stop-color="#2ACDBD"/></linearGradient>'+
+    '<linearGradient id="barVert"><stop stop-color="#1D3078"/><stop offset="1" stop-color="#354BAB"/></linearGradient>'+
+    '<filter id="lift" x="-26%" y="-26%" width="152%" height="165%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0b2b66" flood-opacity=".075"/></filter></defs>';
+  // Each ribbon follows its own central path. The original particles and click bursts run along that path.
+  const input=(i,a=0)=>{
+    if(phone){
+      const side=i%2?1:-1;
+      if(i<2)return [[cx+side*15,116+24*a],[cx+side*(3+4*a),138],[cx+side*(8+5*a),249],[cx+side*(4+a*3),331]];
+      return [[cx+side*(97+44*a),284],[cx+side*(93+29*a),312+16*a],[cx+side*(42+7*a),313-12*a],[cx+side*(21+4*a),340]];
+    }
+    const s=i<2?-1:1;
+    if(i%2===0)return [[206,cy+s*24+12],[213,cy+s*(8+6*a)+6],[236,cy+s*(7+6*a)+6],[290,cy+s*(7+4*a)+6],[389,cy+s*(6+5*a)+6],[464,cy+s*(6+26*a)+6],[577,cy+s*(6+a*3)]];
+    return [[436,cy+s*(84+a*35)],[493,cy+s*(84+44*a)],[521+15*a,cy+s*(18-13*a)],[582,cy+s*(16+4*a)]];
+  };
+  const output=(i,a=0)=>{
+    const coords=phone?[[200,391],[200+a*20,405],[200-a*20,415],[200,425]]:[[654,cy],[707,cy],[714,cy+a*31],[744,cy+a*16],[766,cy+a*4],[780,cy-a*6],[809,cy]];
+    if(i<0)return coords;
+    if(phone)return coords.map(([x,y],k)=>[x+9*Math.sin(i*1.57+k*2.1),y]);
+    const phase=i*Math.PI/2,dy=Math.sin(phase)*12,tilt=Math.cos(phase)*26;
+    return [[653,cy+dy],[708,cy+dy+tilt+a*29],[712,cy-dy-tilt+a*23],[742,cy-dy+a*15],[772,cy-dy+tilt-a*3],[786,cy+dy*.7],[810,cy]];
+  };
+  svg+=circle(cx,cy,phone?84:158,"url(#bloom)");
+  let seed=83729;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<4;i++){
+    const color=palette[i],main=bez(input(i));
+    let silk='';
+    for(let j=-13;j<=13;j++){
+      const a=j/13,pts=input(i,a);
+      if(!phone&&i%2)pts[1][1]+=6*Math.sin(a*5);
+      silk+=line(bez(pts),color,.78,f(.09+.23*(1-a*a)));
+    }
+    if(!phone)for(let j=0;j<14;j++){
+      const pts=input(i,rand()*2.65-1.32);
+      const co=pts.length-3;
+      pts[co][1]+=(rand()-.5)*(i%2?98:19);
+      pts[co+1][1]+=(rand()-.5)*67;
+      silk+=line(bez(pts),color,.6,.19);
+      const t=rand(),u=1-t;
+      const [x,y]=[0,1].map(k=>u**3*pts[co-1][k]+3*t*u*u*pts[co][k]+3*t*t*u*pts[co+1][k]+t**3*pts[co+2][k]);
+      silk+=circle(x,y,j%3?1:1.65,color,'opacity=".46"');
+    }
+    for(let j=-1;j<=1;j++){
+      const path=bez(input(i,j*.58));
+      silk+=line(path,color,j===0?2.2:1.25,j===0?.79:.58);
+      if(!phone || i>=2){
+        const t=i%2?.14+.04*(j+1):.56+.02*j,u=1-t;
+        const pts=input(i,j*.58).slice(0,4);
+        const [x,y]=[0,1].map(k=>u**3*pts[0][k]+3*t*u*u*pts[1][k]+3*t*t*u*pts[2][k]+t**3*pts[3][k]);
+        if(i%2||phone||j===0)silk+=circle(x,y,j===0?4:2.8,'#fff','stroke="'+color+'" stroke-width="1.5"');
+      }
+    }
+    svg+='<g class="silk" aria-hidden="true">'+silk+'</g>'+line(main,color,2.05,.85,'data-flow-group="'+i+'" class="task-flow" style="color:'+color+'"');
+  }
+  for(let i=0;i<4;i++){
+    for(let j=-7;j<=7;j++)svg+=line(bez(output(i,j*.46/7)),palette[i],j===0?1.65:.82,j===0?.95:.17);
+  }
+  svg+=line(bez(output(-1)),'url(#rim)',1.45,.87,'id="fusion-output"')+'<g id="fusion-particles" pointer-events="none" aria-hidden="true"></g>';
+  // Four open groups with independent, keyboard accessible task rows.
+  TASK_GROUPS.forEach((group,i)=>{
+    const {x,y}=quads[i],c=taskColor(group),w=quadW,h=quadH;
+    svg+='<g class="fusion-category" data-group="'+i+'" transform="translate('+x+' '+y+')" style="color:'+c+'">';
+    svg+=svgRect(0,0,w,h,'rx="14" fill="white" filter="url(#lift)"')+svgRect(0,0,w,h,'rx="14" fill="none" class="quad-bg" stroke="'+palette[i]+'" stroke-opacity=".28"');
+    svg+=svgRect(10,9,23,23,'rx="7" fill="'+palette[i]+'" fill-opacity=".115"');
+    svg+='<g transform="translate(14 13) scale(.63)" fill="none" stroke="'+c+'" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">'+group.badge+'</g>';
+    svg+=label(39,25,tr(...group.label),phone?11.7:12.7,705,c);
+    for(let k=0;k<4;k++){
+      const idx=i*4+k,t=FUSION_TASKS[idx],name=tr(...t.name),more=k===3;
+      svg+='<g class="fusion-node '+group.modality.toLowerCase()+(more?' more-node':'')+'" data-task="'+idx+'" tabindex="0" role="button" aria-pressed="false" aria-label="'+esc(name)+'"><title>'+esc(name+' · '+tr(...t.desc))+'</title>';
+      if(more){
+        svg+=svgRect(w-33,7,26,26,'class="node-outline" rx="8" fill="'+palette[i]+'" fill-opacity=".06"');
+        svg+=line('M'+(w-25)+' 20h10m-5 -5v10',c,1.7,.95,'stroke-linecap="round"');
+      }else{
+        const ty=40+k*(phone?30:28);
+        svg+=svgRect(6,ty-3,w-12,26,'rx="6" fill="transparent" class="node-outline"');
+        svg+='<g transform="translate(14 '+(ty+2)+') scale(.62)" fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+t.icon+'</g>';
+        svg+=label(39,ty+14,name,phone?12.5:12.8,530,'#152d50');
+      }
       svg+='</g>';
     }
-    svg+='<g clip-path="url(#qClip'+g+')" pointer-events="none" aria-hidden="true" style="color:'+c+'">'+
-      '<g transform="translate('+(q.x+q.w-64)+' '+(q.y+q.h-62)+') scale(2.45)" fill="none" stroke="'+c+'" stroke-opacity=".16" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">'+group.watermark+'</g></g>';
     svg+='</g>';
   });
-  // Shared Base pill anchored gently above 3D Logo Core
-  svg+='<line x1="'+cx+'" y1="44" x2="'+cx+'" y2="85" stroke="rgba(37,99,235,.40)" stroke-width="1.5" stroke-dasharray="3 4"/>';
-  svg+=svgRect(cx-82,13,164,31,'rx="15.5" fill="#FFFFFF" stroke="rgba(37,99,235,.32)"');
-  svg+=svgText(cx,32,tr("Shared Base Backbone","共享基座主干"),'text-anchor="middle" font-size="11" font-weight="720" fill="#142654"');
-  // Center Glowing Orbital Core with Official 3D Origami U-Wing Logo
-  svg+='<circle id="core-ripple" cx="'+cx+'" cy="'+cy+'" r="34" fill="none" stroke="#0D9488" pointer-events="none"/>';
-  svg+='<g><circle cx="'+cx+'" cy="'+cy+'" r="56" fill="url(#coreGlowBg)" class="core-aura"/>'+
-    '<circle cx="'+cx+'" cy="'+cy+'" r="46" fill="none" stroke="rgba(13,148,136,.52)" stroke-dasharray="4 6" stroke-width="1.4" class="core-ring-1"/>'+
-    '<circle cx="'+cx+'" cy="'+cy+'" r="38" fill="none" stroke="rgba(37,99,235,.46)" stroke-dasharray="12 7" stroke-width="1.4" class="core-ring-2"/>'+
-    '<circle cx="'+cx+'" cy="'+cy+'" r="33" fill="#FFFFFF" stroke="url(#coreHexStroke)" stroke-width="2"/>'+
-    '<image href="assets/unimerge-logo.png" x="'+(cx-25)+'" y="'+(cy-25)+'" width="50" height="50" preserveAspectRatio="xMidYMid meet"/></g>';
-  svg+=svgText(cx,199,tr("Uni-merge Core","Uni-merge 融合核心"),'text-anchor="middle" font-size="13.5" font-weight="800" fill="#11224E"');
-  svg+=svgText(cx,216,tr("Training-Free · 17+ Solvers","免训练 · 17+ 融合算法"),'class="mono" text-anchor="middle" font-size="10" font-weight="650" fill="#0B7A70"');
-  svg+=svgText(cx,249,"Θ* = Θ_base + Merge({ΔW_i})",'class="mono" text-anchor="middle" font-size="10" font-weight="650" fill="#3A4C72"');
-  // Right Capability-Jump & Deliverable Showcase Card (General + Vertical Dual Gains + 3 Platform Links)
-  svg+=svgRect(774,14,294,237,'rx="16" fill="url(#outputFill)" stroke="url(#coreHexStroke)" stroke-width="1.6"');
-  svg+='<image href="assets/unimerge-logo.png" x="790" y="24" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>';
-  svg+=svgText(822,37,tr("Uni-merge Unified Model","Uni-merge 统一融合模型"),'font-size="13.2" font-weight="800" fill="#11224E"');
-  svg+=svgRect(822,44,228,17,'rx="8.5" fill="#DCFCE7" stroke="rgba(16,185,129,.42)"');
-  svg+='<circle cx="830" cy="52.5" r="2.8" fill="#059669"/>';
-  svg+=svgText(837,55.8,tr("Zero Retraining · 0.8B–125B Dense & MoE","零重训 · 0.8B–125B 稠密与 MoE"),'class="mono" font-size="8.4" font-weight="750" fill="#047857"');
-  svg+='<line x1="792" y1="70" x2="1050" y2="70" stroke="rgba(37,99,235,.12)" stroke-width="1"/>';
-  // 2 crisp dual-gain bars: General (Teal) + Vertical (Ocean Blue)
-  const gainRows=[
-    [tr("General (Math · Code · VQA)","通用涨点（数学 · 代码 · 视觉）"),"+21 ~ +36 pp",0.93,"url(#barGen)","#0B7A70"],
-    [tr("Vertical (Med · Embodied · Sec)","垂类涨点（医疗 · 具身 · 安全等）"),"+11 ~ +17 pp",0.83,"url(#barVert)","#1E4D9B"]
+  const r=phone?33:46;
+  if(!phone){
+    svg+=line('M614 43V93','#6c94bb',1.3,.8,'stroke-dasharray="3 4"');
+    svg+=svgRect(cx-89,9,178,34,'rx="17" fill="#fff" fill-opacity=".87" stroke="#a4c4e4"');
+    svg+=label(cx,30,tr("Shared Base Backbone","共享基座主干"),12.2,615,col,'middle');
+  }
+  svg+=circle(cx,cy,r,'none','id="core-ripple" stroke="#03b9a3" pointer-events="none"');
+  svg+=circle(cx,cy,r+15,'none','class="core-ring-1" stroke="url(#rim)" stroke-width="1.45" stroke-dasharray="2 6"')+circle(cx,cy,r+8,'none','class="core-ring-2" stroke="url(#rim)" stroke-width="1.6" stroke-dasharray="43 12 4 11"');
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+.77;
+    svg+=circle(cx+Math.cos(a)*(r+15),cy+Math.sin(a)*(r+15),3.6,palette[i],'stroke="white" stroke-width="1.4"');
+  }
+  svg+=circle(cx,cy,r,'white','stroke="url(#rim)" stroke-width="1.3" filter="url(#lift)"');
+  const size=r*1.48;
+  svg+='<image href="assets/unimerge-logo.png" x="'+(cx-size/2)+'" y="'+(cy-size/2)+'" width="'+size+'" height="'+size+'"/>';
+  if(!phone){
+    svg+=label(cx,242,tr("Uni-merge Core","Uni-merge 融合核心"),17,735,col,"middle")+label(cx,264,tr("Training-Free · 19 Solvers","免训练 · 19 种融合算法"),12.4,570,teal,"middle");
+  }else{
+    svg+=label(73,365,tr("Shared Base","共享基座"),14,675,col,'middle')+label(73,383,tr("Backbone","主干网络"),12.8,515,col,'middle');
+    svg+=label(327,365,tr("Uni-merge Core","融合核心"),14,675,col,'middle')+label(327,383,tr("19 Solvers","19 种融合算法"),12.8,550,teal,'middle');
+  }
+  const height=phone?220:290;
+  svg+='<g transform="translate('+ox+' '+oy+') scale('+sw+')" class="outbox">'+svgRect(0,0,306,height,'rx="17" fill="white" stroke="#99c9d6" filter="url(#lift)"');
+  const top=phone?20:29;
+  svg+='<g transform="translate(17 '+(top-9)+') scale(.76)" stroke="white" stroke-width="1.1">'+[16,8,0].map((dy,i)=>'<path transform="translate(0 '+dy+')" d="M2 11 24 0 46 11 24 22Z" fill="'+['#1e3890','#009d89','#2dcbbb'][i]+'"/>').join('')+'</g>';
+  svg+=label(62,top+6,tr("Uni-merge Unified Model","Uni-merge 统一融合模型"),16.1,715,col);
+  svg+=label(62,top+24,tr("Zero Retraining · 0.8B–125B Dense & MoE","零重训 · 0.8B–125B 稠密与 MoE"),10.65,580,teal);
+  if(!phone)svg+=line('M20 72H286','#ceddeb',1,1);
+  const gains=[
+    [tr("General (Math · Code · VQA)","通用（数学 · 代码 · 视觉）"),"+21 ~ +36 pp",.93,'url(#barGen)',teal],
+    [tr("Vertical (Med · Embodied · Sec)","垂类（医疗 · 具身 · 安全）"),"+11 ~ +19 pp",.83,'url(#barVert)',blue]
   ];
-  gainRows.forEach(([label,val,ratio,grad,col],i)=>{
-    const ry=88+i*38;
-    svg+=svgText(790,ry,label,'font-size="9.6" font-weight="680" fill="#1E3A6E"');
-    svg+=svgText(1052,ry,val,'class="mono" text-anchor="end" font-size="10.8" font-weight="800" fill="'+col+'"');
-    svg+=svgRect(790,ry+7,262,8.5,'rx="4.25" fill="#DCE9FA"');
-    svg+=svgRect(790,ry+7,Math.round(262*ratio),8.5,'rx="4.25" fill="'+grad+'"');
+  gains.forEach(([name,val,ratio,grad,color],i)=>{
+    const y=phone?68+36*i:102+53*i;
+    svg+=label(19,y,name,11.45,555,col)+label(287,y,val,13.2,705,color,'end');
+    svg+=svgRect(19,y+9,268,7,'rx="3.5" fill="#e3edf5"')+svgRect(19,y+9,268*ratio,7,'rx="3.5" fill="'+grad+'"');
   });
-  // 3 clean platform delivery links side-by-side (restrained luxury hierarchy)
-  svg+='<a href="https://huggingface.co/collections/inclusionAI/uni-merge" target="_blank" rel="noopener noreferrer" aria-label="HuggingFace Collection">'+
-    svgRect(792,165,102,25,'rx="7" fill="#1B3B7B" stroke="#1B3B7B"')+
-    svgText(843,181,"HuggingFace",'class="mono" text-anchor="middle" font-size="9.5" font-weight="720" fill="#FFFFFF"')+'</a>';
-  svg+='<a href="#models" aria-label="GGUF Models">'+
-    svgRect(900,165,68,25,'rx="7" fill="#FFFFFF" stroke="#0D9488" stroke-opacity=".46"')+
-    svgText(934,181,"GGUF",'class="mono" text-anchor="middle" font-size="9.5" font-weight="720" fill="#0B7A70"')+'</a>';
-  svg+='<a href="https://github.com/inclusionAI/Uni-merge" target="_blank" rel="noopener noreferrer" aria-label="GitHub Repository">'+
-    svgRect(974,165,76,25,'rx="7" fill="#FFFFFF" stroke="#16245A" stroke-opacity=".22"')+
-    svgText(1012,181,"GitHub ↗",'class="mono" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1E3A6E"')+'</a>';
-  // Bottom primary CTA pill
-  svg+='<a href="#models" aria-label="'+esc(tr("Explore 9 Models","查看 9 款开源模型"))+'">'+
-    svgRect(792,202,258,34,'rx="17" fill="#1B3B7B" stroke="#1B3B7B"')+
-    svgText(921,223,tr("Explore 9 Models ↓","查看 9 款开源模型 ↓"),'class="mono" text-anchor="middle" font-size="11.5" font-weight="740" fill="#FFFFFF"')+'</a>';
-  $("heroFusionSvg").innerHTML=svg;
-  $("heroFusionSvg").setAttribute("aria-label",tr("Four open-ended expert categories flow horizontally through Uni-merge 3D Core into Unified Model","四大开放式专家类别横向流经 Uni-merge 核心生成统一模型"));
+  const py=height-(phone?86:91);
+  const link=(href,name,x,w)=>{
+    const ext=href[0]!=='#';
+    return '<a href="'+href+'" '+(ext?'target="_blank" rel="noopener noreferrer" ':'')+'aria-label="'+esc(name)+'">'+svgRect(x,py,w,26,'fill="transparent" rx="6"')+label(x+w/2,py+17,name+(ext?' ↗':' ↓'),12.4,630,blue,'middle')+'</a>';
+  };
+  svg+=link("https://huggingface.co/collections/inclusionAI/uni-merge","HuggingFace",10,117)+link("#models","GGUF",128,67)+link("https://github.com/inclusionAI/Uni-merge","GitHub",199,90);
+  svg+='<a href="#models">'+svgRect(19,height-53,268,36,'rx="9" fill="#152f70"')+label(153,height-30,tr("Explore 10 Models   ↓","查看 10 款开源模型   ↓"),13.4,615,"#fff","middle")+'</a></g>';
+  stage.innerHTML=svg;
+  stage.setAttribute("aria-label",tr("Explore the four expert groups that feed into the unified model.","探索融合为统一模型的四组专家。"));
   showTask(selectedTask);
   initFusionParticles();
 }
 function showTask(index) {
   selectedTask=index;
+  $("fusion-detail").classList.toggle("picked",index!==null);
   const svg=$("heroFusionSvg");
   const activeGroup=index===null?-1:Math.floor(index/4);
   svg.querySelectorAll("[data-task]").forEach(node=>{
@@ -13137,8 +14209,8 @@ function showTask(index) {
   });
   if(index===null) {
     $("fusion-detail").textContent=tr(
-      "Fuse General (Math, Code, OCR, GUI, Instruction) and Vertical (Medical, Embodied Robotics, Finance, Security) LLM & MLLM specialists — hover or click any domain to trace its stream.",
-      "融合通用（数学 / 代码 / OCR / GUI / 指令）与垂类（医疗 / 具身机器人 / 金融法律 / 安全等）多模态及语言专家——悬停或点击任意领域追踪融合流。"
+      "Select a General or Vertical specialist task to trace its path through Uni-merge.",
+      "选择任意通用或垂类专家任务，追踪其在 Uni-merge 中的融合流向。"
     );
     return;
   }
@@ -13363,7 +14435,11 @@ const DATA_TRANSLATIONS={
  "Instruction & Reasoning":"指令与推理","Agent & General SFT":"智能体与通用 SFT","Tool Use & Instruction":"工具调用与指令",
  "Code & General QA":"代码与通用问答","General Vision & OCR":"通用视觉与 OCR","GUI Grounding & Spatial":"GUI 定位与空间",
  "Structured Visual Decision":"结构化视觉决策","Visual Reasoning & Decision":"视觉推理与决策",
- "French Math & Instruction":"法语数学与指令","Embodied & Interactive World":"具身与交互世界"
+ "French Math & Instruction":"法语数学与指令","Embodied & Interactive World":"具身与交互世界",
+ "Group":"分组","Form":"权重形态","Embodied Perception Dimensions":"具身感知维度","Primary Gains":"主要涨分项",
+ "Best Single Expert":"主要单专家","MM-Gain (Full−Blind)":"视觉净增益 (Full−Blind)",
+ "Core Embodied":"具身核心专家","External Perception":"外部感知专家",
+ "General-7 Average":"General-7 平均分","Embodied 6-Bench Average":"具身 6 榜均值","Fine-Grained 5-Bench Average":"细粒度视觉 5 榜均值"
 };
 function dataText(value) {
   if(language==="en")return value;
@@ -13431,7 +14507,7 @@ function initResearchDiagram(){
   watchMotion(section,playing=>{active=playing;sync();});
 }
 function renderSeriesControls() {
-  $("release-series").innerHTML=Object.entries(RELEASE_SERIES).map(([id,item])=>'<option value="'+esc(id)+'"'+(id===activeSeries?" selected":"")+'>'+esc(seriesLabel(item))+'</option>').join("");
+  $("release-series").innerHTML=Object.entries(RELEASE_SERIES).map(([id,item])=>'<option value="'+esc(id)+'"'+(id===activeSeries?" selected":"")+'>'+esc(matchMedia('(max-width:680px)').matches?item.label:seriesLabel(item))+'</option>').join("");
   const count=series().scaleOrder.length;
   $("series-count").textContent=count+tr(count===1?" released checkpoint":" released checkpoints"," 个已发布模型");
   $("series-settings").innerHTML=series().settings.map(setting=>'<div><span class="setting-label">'+esc(tr(...setting.label))+'</span><span class="setting-value">'+esc(tr(...setting.value))+'</span></div>').join("");
@@ -13473,10 +14549,11 @@ function tweenModelStats(){
 }
 const fmt1=v=>v.toFixed(1),fmtGain1=v=>(v>=0?"+":"")+v.toFixed(1);
 function positiveCategories(d){
-  const hasCat=d.headers&&d.headers.llm&&d.headers.llm[1]==="Category";
+  const hasCat=Boolean((d.headers&&d.headers.llm&&d.headers.llm[1]==="Category")||(d.headers&&d.headers.mllm&&d.headers.mllm[1]==="Category"));
   const bIdx=hasCat?3:2,mIdx=hasCat?5:4;
+  const genTag=(d.common||[]).some(r=>String(r[0]).includes("General-7"))?"General-7":"Common-8";
   const defs=[
-    {key:"general",group:"general",groupEn:"General Benchmarks",groupZh:"通用 Benchmark",en:"Common-8",zh:"Common-8",items:[]},
+    {key:"general",group:"general",groupEn:"General Benchmarks",groupZh:"通用 Benchmark",en:genTag,zh:genTag,items:[]},
     {key:"llm_gen",group:"specialist",groupEn:"Specialist Gains",groupZh:"专家评测",en:"LLM General",zh:"LLM 通用专家",items:[]},
     {key:"llm_vert",group:"specialist",groupEn:"Specialist Gains",groupZh:"专家评测",en:"LLM Vertical",zh:"LLM 垂类专家",items:[]},
     {key:"mllm_gen",group:"specialist",groupEn:"Specialist Gains",groupZh:"专家评测",en:"MLLM General",zh:"MLLM 通用专家",items:[]},
@@ -13494,6 +14571,8 @@ function positiveCategories(d){
   }
   const genNames=new Set();
   for(const row of (d.common||[]).slice(0,8)){
+    const raw=String(row[0]);
+    if(raw.includes("Average")||raw.includes("Mean"))continue;
     const bv=num(row[2]),mv=num(row[5]);
     if(Number.isFinite(bv)&&Number.isFinite(mv)&&mv>bv){
       byKey.general.items.push({name:row[0],base:bv,merged:mv,delta:mv-bv});
@@ -13647,13 +14726,13 @@ function commonChart() {
   const svg=$("common-chart"),d=current(),pos=positiveCategories(d);
   const genCat=pos.categories.find(c=>c.key==="general");
   const items=genCat?genCat.items:[];
-  const width=385,x=144,yStart=10,step=28,svgH=Math.max(166,yStart+items.length*step+22);
+  const width=385,x=144,yStart=14,step=37,svgH=Math.max(166,yStart+items.length*step+22);
   svg.setAttribute("viewBox","0 0 680 "+svgH);
   let markup="";
   for(const tick of [0,25,50,75,100]){
     const xx=x+width*tick/100;
     markup+='<line x1="'+xx+'" x2="'+xx+'" y1="4" y2="'+(svgH-20)+'" stroke="rgba(17, 24, 51, .07)" stroke-width="1"/>';
-    markup+=svgText(xx,svgH-6,String(tick),'font-size="8.5" text-anchor="middle" fill="#6A7287"');
+    markup+=svgText(xx,svgH-6,String(tick),'font-size="12.2" text-anchor="middle" fill="#6A7287"');
   }
   items.forEach((item,i)=>{
     const y=yStart+i*step;
@@ -13661,15 +14740,20 @@ function commonChart() {
       [tr("Base","基座"),item.base.toFixed(2)],[tr("Merged","融合"),item.merged.toFixed(2)],
       [tr("Gain vs Base","较基座涨点"),signedPoints(item.delta)]
     ]);
-    markup+=svgText(0,y+11,item.name,'font-size="9.5" font-weight="600" fill="#111833"');
+    markup+=svgText(0,y+16,item.name,'font-size="13.8" font-weight="600" fill="#111833"');
     const bw=item.base*width/100,mw=item.merged*width/100;
-    markup+=svgRect(x,y,bw,7.5,'rx="2" data-bar-w="'+bw+'" fill="#C4CBD9"');
-    markup+=svgText(x+bw+5,y+6.8,fmt1(item.base),'class="metric" data-bar-x="'+(x+bw+5)+'" font-size="8.8" font-weight="600" fill="#6A7287"');
-    markup+=svgRect(x,y+10,mw,7.5,'rx="2" data-bar-w="'+mw+'" fill="#00998A"');
-    markup+=svgText(x+mw+5,y+16.8,fmt1(item.merged)+' ('+fmtGain1(item.delta)+')','class="metric" data-bar-x="'+(x+mw+5)+'" font-size="8.8" font-weight="700" fill="#0B7A70"');
+    markup+=svgRect(x,y,bw,9.5,'rx="2" data-bar-w="'+bw+'" fill="#C4CBD9"');
+    markup+=svgText(x+bw+5,y+8.2,fmt1(item.base),'class="metric" data-bar-x="'+(x+bw+5)+'" font-size="13.2" font-weight="600" fill="#6A7287"');
+    markup+=svgRect(x,y+15,mw,9.5,'rx="2" data-bar-w="'+mw+'" fill="#00998A"');
+    markup+=svgText(x+mw+5,y+23.2,fmt1(item.merged)+' ('+fmtGain1(item.delta)+')','class="metric" data-bar-x="'+(x+mw+5)+'" font-size="13.2" font-weight="700" fill="#0B7A70"');
     markup+="</g>";
   });
   svg.innerHTML=markup;
+  const gTag=genCat?genCat.en:"Common-8";
+  const ct=$("common-chart-title");
+  if(ct)ct.textContent=tr("General gains · ","通用能力 · ")+gTag;
+  const gt=$("tab-general");
+  if(gt)gt.textContent=tr("General ("+gTag+")","通用 Benchmark ("+gTag+")");
   $("common-chart-caption").textContent=d.base.name+" · "+items.length+tr(" improved general benchmarks · avg "+fmtGain1(genCat?genCat.avgGain:0)+" pp vs Base"," 项涨分通用基准 · 较基座平均 "+fmtGain1(genCat?genCat.avgGain:0)+" 分");
   svg.setAttribute("aria-label",selectedScale+tr(" improved general benchmark scores, Base vs merged"," 通用基准涨分对比"));
   tweenChartBars(svg);
@@ -13677,13 +14761,13 @@ function commonChart() {
 function summaryChart() {
   const svg=$("summary-chart"),d=current(),pos=positiveCategories(d);
   const specItems=pos.allItems.filter(it=>it.cat.key!=="general").sort((a,b)=>b.delta-a.delta).slice(0,8);
-  const x=144,w=385,yStart=10,step=28,svgH=Math.max(166,yStart+specItems.length*step+22);
+  const x=144,w=385,yStart=14,step=37,svgH=Math.max(166,yStart+specItems.length*step+22);
   svg.setAttribute("viewBox","0 0 680 "+svgH);
   let markup="";
   for(const tick of [0,25,50,75,100]){
     const xx=x+w*tick/100;
     markup+='<line x1="'+xx+'" x2="'+xx+'" y1="4" y2="'+(svgH-20)+'" stroke="rgba(17, 24, 51, .07)" stroke-width="1"/>';
-    markup+=svgText(xx,svgH-6,String(tick),'font-size="8.5" text-anchor="middle" fill="#6A7287"');
+    markup+=svgText(xx,svgH-6,String(tick),'font-size="12.2" text-anchor="middle" fill="#6A7287"');
   }
   specItems.forEach((item,i)=>{
     const y=yStart+i*step;
@@ -13693,12 +14777,12 @@ function summaryChart() {
       [tr("Merged","融合"),item.merged.toFixed(2)],
       [tr("Gain vs Base","较基座涨点"),signedPoints(item.delta)]
     ]);
-    markup+=svgText(0,y+11,item.name,'font-size="9.5" font-weight="600" fill="#111833"');
+    markup+=svgText(0,y+16,item.name,'font-size="13.8" font-weight="600" fill="#111833"');
     const bw=item.base*w/100,mw=item.merged*w/100;
-    markup+=svgRect(x,y,bw,7.5,'rx="2" data-bar-w="'+bw+'" fill="#C4CBD9"');
-    markup+=svgText(x+bw+5,y+6.8,fmt1(item.base),'class="metric" data-bar-x="'+(x+bw+5)+'" font-size="8.8" font-weight="600" fill="#6A7287"');
-    markup+=svgRect(x,y+10,mw,7.5,'rx="2" data-bar-w="'+mw+'" fill="#00998A"');
-    markup+=svgText(x+mw+5,y+16.8,fmt1(item.merged)+' ('+fmtGain1(item.delta)+')','class="metric" data-bar-x="'+(x+mw+5)+'" font-size="8.8" font-weight="700" fill="#0B7A70"');
+    markup+=svgRect(x,y,bw,9.5,'rx="2" data-bar-w="'+bw+'" fill="#C4CBD9"');
+    markup+=svgText(x+bw+5,y+8.2,fmt1(item.base),'class="metric" data-bar-x="'+(x+bw+5)+'" font-size="13.2" font-weight="600" fill="#6A7287"');
+    markup+=svgRect(x,y+15,mw,9.5,'rx="2" data-bar-w="'+mw+'" fill="#00998A"');
+    markup+=svgText(x+mw+5,y+23.2,fmt1(item.merged)+' ('+fmtGain1(item.delta)+')','class="metric" data-bar-x="'+(x+mw+5)+'" font-size="13.2" font-weight="700" fill="#0B7A70"');
     markup+="</g>";
   });
   svg.innerHTML=markup;
@@ -13802,8 +14886,9 @@ function renderEvaluation() {
       buildGainTable(pos.categories,true)+hlTable+thinkNote;
   } else if(selectedTab==="general"){
     const cats=pos.categories.filter(c=>c.key==="general");
+    const gTag=cats[0]?cats[0].en:"Common-8";
     const avg=cats[0]?fmtGain1(cats[0].avgGain):"0.0";
-    body=panelIntro(tr("General Benchmarks · Common-8 (Improved vs Base)","通用 Benchmark · Common-8 涨分明细"),(cats[0]?cats[0].items.length:0)+tr(" benchmarks · avg "," 项涨分 · 平均 ")+avg+" pp")+
+    body=panelIntro(tr("General Benchmarks · "+gTag+" (Improved vs Base)","通用 Benchmark · "+gTag+" 涨分明细"),(cats[0]?cats[0].items.length:0)+tr(" benchmarks · avg "," 项涨分 · 平均 ")+avg+" pp")+
       buildGainTable(cats,false);
   } else if(selectedTab==="llm"){
     const cats=pos.categories.filter(c=>c.key==="llm_gen"||c.key==="llm_vert");
@@ -13836,163 +14921,207 @@ function renderEvaluation() {
 }
 function renderRecipeFlow(recipe,total) {
   const {name,solver,method,badge,calibration}=recipe;
-  const anchor=method==="calibflow",fit=method==="modulefit",free=method==="wudi";
+  const anchor=method==="calibflow",invspec=method==="invspec",pytha=method==="pythafold",fit=method==="modulefit",free=method==="wudi";
   const teal="#0D9488",blue="#2563EB",purple="#1E4D9B",green="#0D9488";
   const number=n=>String(n).padStart(2,"0");
   $("qs-flow-live").textContent=number(recipeIndex+1)+" / "+number(total);
   $("qs-flow-name").textContent=name;
   $("qs-flow-badges").innerHTML=[tr("Full-Param","全参融合"),badge].map(label=>`<span>${label}</span>`).join("");
   const stats=[
-    [tr("Vision Tower","视觉层"),free?tr("All Experts","全员全参融合"):tr("MLLM Only","仅多模态专家")],
-    [tr("Language","语言主干"),tr("All K Experts","全部 K 个专家")],
-    [tr("Calibration","校准开销"),calibration,free?"qs-free":""]
+    [tr("Vision","视觉层"),free?tr("All Experts","全员全参"):tr("MLLM Only","仅多模态")],
+    [tr("Language","语言主干"),pytha?tr("All K + Routers","全员 + 路由"):tr("All K Experts","全部 K 专家")],
+    [tr("Calib","校准"),calibration,free||pytha?"qs-free":""]
   ];
   $("qs-flow-stats").innerHTML=stats.map(([label,value,accent=""])=>
     `<div class="qs-stat ${accent}"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  // Crisp schematic 24x24 icon paths (rendered inside clean rounded icon tiles)
+  const ICO={
+    base:'<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+    data:'<ellipse cx="12" cy="5" rx="7.5" ry="2.8"/><path d="M4.5 5v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5"/><path d="M4.5 11v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/>',
+    anchor:'<circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M5 12H2a10 10 0 0 0 20 0h-3"/>',
+    bolt:'<path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/>',
+    router:'<circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M8.4 6h2.6a3 3 0 0 1 3 3v3"/><path d="M8.4 18H11a3 3 0 0 0 3-3v-3"/><path d="M14 12h1.6"/>',
+    fit:'<rect x="3" y="4" width="18" height="4.5" rx="1.5"/><rect x="3" y="10" width="18" height="4.5" rx="1.5"/><rect x="3" y="16" width="18" height="4.5" rx="1.5"/>',
+    loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
+  };
   const inputs=anchor ? [
-    [blue,tr("Shared Base","共享基座"),tr("K ≥ 2 Experts","K ≥ 2 个专家"),"LLM + MLLM"],
-    [teal,tr("① Specialist","① 专家数据"),tr("16–256 / expert","16–256 条 / 专家"),tr("Default 256","默认 256")],
-    [purple,tr("② General Anchor","② 通用锚点"),"--general-data","λ_gen = 1.0 · 256"]
+    [blue,ICO.base,tr("Base + K Experts","基座 + K 专家"),"LLM + MLLM"],
+    [teal,ICO.data,tr("Specialist Calib","专家校准"),"16–256 / exp"],
+    [purple,ICO.anchor,tr("General Anchor","通用锚点"),"λ_gen = 1.0"]
+  ] : invspec ? [
+    [blue,ICO.base,tr("Base + K Experts","基座 + K 专家"),"Dense / VLM"],
+    [teal,ICO.data,tr("Specialist Calib","专家校准"),tr("Reuses /tmp Gram","复用 /tmp Gram")],
+    [purple,ICO.bolt,tr("General Anchor","通用锚点"),"RDR-8 · 23–35×"]
+  ] : pytha ? [
+    [blue,ICO.base,tr("Base + K Experts","基座 + K 专家"),"Dense & MoE"],
+    [teal,ICO.data,tr("Compact Prompts","轻量样本"),"24 / exp · 0 GB"],
+    [purple,ICO.router,tr("Anchor + Router","锚点 + 路由"),"72 · MoE Top-K"]
+  ] : fit ? [
+    [blue,ICO.base,tr("Shared Base","共享基座"),tr("0.8B–2B VLM","0.8B–2B 小模型")],
+    [blue,ICO.router,tr("K ≥ 2 Experts","K ≥ 2 专家"),"LLM + MLLM"],
+    [teal,ICO.data,tr("Specialist Calib","专家校准"),"256 / exp"]
   ] : [
-    [blue,tr("Shared Base","共享基座"),tr("Language + Vision","语言 + 视觉")],
-    [blue,tr("K ≥ 2 Experts","K ≥ 2 个专家"),"LLM + MLLM"],
-    free?[green,tr("DATA-FREE","免数据"),tr("0 calibration files","0 个校准文件")]:
-      [teal,tr("Specialist Data","专家数据"),fit?tr("256 / expert","256 条 / 专家"):tr("16–256 / expert (default 256)","16–256 条 / 专家，默认 256"),
-        tr("Self / Auto-Merge Agent","自备 / Auto-Merge Agent")]
+    [blue,ICO.base,tr("Shared Base","共享基座"),tr("Vision + Lang","视觉 + 语言")],
+    [blue,ICO.router,tr("K ≥ 2 Experts","K ≥ 2 专家"),"LLM + MLLM"],
+    [green,ICO.bolt,tr("Data-Free","免数据"),tr("0 Calib Files","0 校准文件")]
   ];
-  const scope=tr("Full-Parameter Merge (Vision + Language)","全参融合（视觉 + 语言）");
-  const all=tr("All K experts","全部 K 个专家");
+  const scope=pytha?tr("Full-Param + MoE Router Scope","全参融合 + MoE 路由协同"):tr("Full-Parameter Scope","全参融合范围");
+  const all=tr("All K experts","全部 K 专家");
   const lanes=[
-    [blue,tr("Vision Tower + Merger","视觉塔 + 合并器"),free?all:tr("MLLM only (exclude_text_only)","仅多模态专家 (exclude_text_only)"),
+    [blue,tr("Vision","视觉层"),free?all:tr("MLLM only","仅多模态专家"),
       "M0 0Q10-15 20 0Q10 15 0 0ZM13 0a3 3 0 1 1-6 0a3 3 0 1 1 6 0"],
-    [teal,tr("Language Backbone","语言主干"),free?all:all+" (LLM + MLLM)",
+    [teal,tr("Language","语言主干"),free?all:pytha?all+tr(" + 40/40 MoE Routers"," + 40/40 MoE 路由"):all+" (LLM + MLLM)",
       "M3-4V-7H17V-4M10-7V7M6 7H14"]
   ];
+  const solverIco=anchor?ICO.loop:invspec?ICO.bolt:pytha?ICO.router:fit?ICO.fit:ICO.bolt;
   const output=tr("Unified BF16 Checkpoint","统一 BF16 权重");
-  const detail=fit?tr("Domain-Mix 2B","用于 Domain-Mix 2B"):
+  const detail=fit?tr("Domain-Mix 2B · FP64","Domain-Mix 2B · FP64"):
+    invspec?tr("Pareto #1 · 23–35× Faster","帕累托第 1 · 提速 23–35×"):
+    pytha?tr("0 GB Gram · Native BF16","0 GB Gram · 原生 BF16"):
     anchor?tr("Frozen Base Carrier","冻结基座载体"):
-    free?tr("Full Vision + Language","视觉 + 语言全参权重"):tr("Single-pass merge","单轮闭式融合");
-  const box=(x,y,w,h,color)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#FFFFFF" stroke="${color}" stroke-opacity=".46" stroke-width="1.35"/>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${color}" fill-opacity=".06"/>`;
+    tr("Zero Calibration Overhead","零校准开销");
+  const box=(x,y,w,h,color)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="${color}" stroke-opacity=".40" stroke-width="1.2"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${color}" fill-opacity=".05"/>`;
+  const icoTile=(x,y,color,path)=>`<g transform="translate(${x} ${y})">
+    <rect width="26" height="26" rx="7" fill="${color}" fill-opacity=".12"/>
+    <g transform="translate(5 5) scale(.667)" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${path}</g></g>`;
   const signal=(x,y,color,delay)=>`<g transform="translate(${x} ${y})" color="${color}">
-    <path d="M0 0V15m-4-5 4 5 4-5" stroke="currentColor" stroke-width="1.5" stroke-opacity=".86" fill="none"/>
-    <circle class="qs-dot" r="3.6" fill="currentColor" style="animation-delay:${delay}s"/></g>`;
-  const stages=anchor?[tr("Pass 1","第 1 轮"),tr("Pass 2","第 2 轮")]:["Linear","Attn","FFN","Block"];
+    <path d="M0 0V11m-3.5-4 3.5 4 3.5-4" stroke="currentColor" stroke-width="1.45" stroke-opacity=".86" fill="none"/>
+    <circle class="qs-dot" r="3.2" fill="currentColor" style="animation-delay:${delay}s"/></g>`;
+  const stages=anchor?[tr("Pass 1","第 1 轮"),tr("Pass 2","第 2 轮")]:
+    invspec?["1× Chol","RDR-8","CoNorm"]:
+    pytha?[tr("Block Fold","块级折叠"),tr("MoE Router","路由协同"),"BF16"]:
+    ["Linear","Attn","FFN","Block"];
   function solverGraphic(){
-    if(anchor||fit){
-      const step=anchor?114:64;
-      return stages.map((label,i)=>`<g transform="translate(${412+(i-(stages.length-1)/2)*step} ${anchor?211:205})">
-        <rect class="qs-pulse" x="-${step/2-6}" y="-14" width="${step-12}" height="28" rx="7" fill="rgba(37,99,235,.12)" stroke="#2563EB" stroke-width="1.35" stroke-opacity=".78" style="animation-delay:${i*.4}s"/>
-        <text fill="#16245A" y="4" font-size="10.5" font-weight="700">${label}</text>
-        ${i? `<text x="-${step/2}" y="4" font-size="11" fill="${purple}">→</text>`:""}</g>`).join("")+
-        (anchor?`<path class="qs-pulse" d="M355 194 C355 175 469 175 469 194 l-5-5 m5 5 5-5" fill="none" stroke="${purple}" stroke-width="2"/>`:"");
+    if(anchor||fit||invspec||pytha){
+      const step=anchor?116:fit?68:84;
+      const cxStage=anchor?486:fit?484:496;
+      const strokeCol=invspec?"#0D9488":pytha?"#1E4D9B":"#2563EB";
+      const fillCol=invspec?"rgba(13,148,136,.12)":pytha?"rgba(30,77,155,.12)":"rgba(37,99,235,.12)";
+      return stages.map((label,i)=>`<g transform="translate(${cxStage+(i-(stages.length-1)/2)*step} ${anchor?168:164})">
+        <rect class="qs-pulse" x="-${step/2-6}" y="-12.5" width="${step-12}" height="25" rx="6.5" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.25" stroke-opacity=".78" style="animation-delay:${i*.38}s"/>
+        <text fill="#16245A" y="3.8" font-size="10.2" font-weight="700">${label}</text>
+        ${i? `<text x="-${step/2}" y="3.8" font-size="11" fill="${purple}">→</text>`:""}</g>`).join("")+
+        (anchor?`<path class="qs-pulse" d="M428 153 C428 139 544 139 544 153 l-4.5-4.5 m4.5 4.5 4.5-4.5" fill="none" stroke="${purple}" stroke-width="1.8"/>`:"");
     }
-    return [teal,purple].map((color,i)=>`<g transform="translate(0 205) scale(1 ${i?-1:1})" stroke="${color}" fill="none">
-      <path d="M345 -17 C382 -30 402 ${free?28:-17} 435 -10 S477 0 521 ${free?-22:0}" stroke-width="2"/>
-      ${Array.from({length:12},(_,j)=>`<path class="qs-pulse" d="M${350+j*15} 0v-${free?18-Math.sin(j)*8:26-j*2}" stroke-width="4" style="animation-delay:${j*.13}s"/>`).join("")}
+    return [teal,purple].map((color,i)=>`<g transform="translate(0 164) scale(1 ${i?-1:1})" stroke="${color}" fill="none">
+      <path d="M405 -14 C444 -24 468 ${free?22:-14} 504 -8 S552 0 604 ${free?-18:0}" stroke-width="1.9"/>
+      ${Array.from({length:12},(_,j)=>`<path class="qs-pulse" d="M${412+j*16} 0v-${free?15-Math.sin(j)*6:21-j*1.6}" stroke-width="3.6" style="animation-delay:${j*.13}s"/>`).join("")}
     </g>`).join("");
   }
   $("qs-flow-svg").innerHTML=`
     <title id="qs-title">${name} · ${tr("Merge pipeline","融合流程")}</title>
-    <desc id="qs-description">${inputs.map(row=>row.slice(1).join(", ")).join(". ")}. ${scope}. ${lanes.map(([,label,pool])=>label+" ← "+pool).join(". ")}. ${solver}. ${output} ${detail}</desc>
-    <g text-anchor="middle">
-      ${inputs.map(([color,label,line,extra],i)=>{
-        const [x,width]=[[81,154],[251,162],[450,212]][i];
-        return `${box(x-width/2,4,width,54,color)}
-          <text x="${x}" y="${extra?20:28}" fill="${color}" font-weight="720">${label}</text>
-          <text class="qs-secondary" x="${x}" y="${extra?36:45}">${line}</text>
-          ${extra?`<text class="qs-secondary" x="${x}" y="50">${extra}</text>`:""}
-          ${free&&i===2?"":signal(x,58,color,i*.12)}`;
+    <desc id="qs-description">${inputs.map(row=>row.slice(2).join(", ")).join(". ")}. ${scope}. ${lanes.map(([,label,pool])=>label+" ← "+pool).join(". ")}. ${solver}. ${output} ${detail}</desc>
+    <g>
+      ${inputs.map(([color,ico,label,sub],i)=>{
+        const [bx,width]=[[4,200],[214,204],[428,208]][i];
+        const cx=bx+width/2;
+        return `${box(bx,3,width,44,color)}
+          ${icoTile(bx+10,12,color,ico)}
+          <text x="${bx+44}" y="22" fill="${color}" font-weight="720" font-size="10.8">${label}</text>
+          <text class="qs-secondary" x="${bx+44}" y="37">${sub}</text>
+          ${free&&i===2?"":signal(cx,47,color,i*.12)}`;
       }).join("")}
     </g>
     <g text-anchor="middle">
-      ${box(4,74,552,82,free?green:blue)}
-      <text x="280" y="92" font-size="11.5" font-weight="740" fill="#11224E">${scope}</text>
+      ${box(4,59,632,66,free?green:blue)}
+      <text x="320" y="75" font-size="11" font-weight="740" fill="#11224E">${scope}</text>
       ${lanes.map(([color,label,pool,icon],i)=>`
-        <g transform="translate(16 ${110+i*27})" text-anchor="start" fill="${color}">
-          <rect width="528" y="-11" height="23" rx="6" fill-opacity=".10"/>
-          <path d="${icon}" transform="translate(12 0)" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/>
-          <text fill="#11224E" x="42" y="4" font-weight="680">${label} <tspan x="200" font-size="12.5" fill="${color}">←</tspan> <tspan x="228" fill="#475569" font-weight="550">${pool}</tspan></text>
+        <g transform="translate(16 ${90+i*22})" text-anchor="start" fill="${color}">
+          <rect width="608" y="-9.5" height="19" rx="5" fill-opacity=".09"/>
+          <path d="${icon}" transform="translate(12 0) scale(.86)" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/>
+          <text fill="#11224E" x="42" y="3.6" font-weight="680">${label} <tspan x="148" font-size="12" fill="${color}">←</tspan> <tspan x="176" fill="#475569" font-weight="550">${pool}</tspan></text>
         </g>`).join("")}
-      ${signal(280,156,purple,.55)}
+      ${signal(320,125,purple,.55)}
     </g>
     <g text-anchor="middle">
-      ${box(4,172,552,66,purple)}
-      <g text-anchor="start" transform="translate(22 0)">
-        <text y="200" fill="${purple}" class="qs-label">${name}</text>
-        <text y="218" fill="#11224E" font-weight="700">${solver}</text>
+      ${box(4,137,632,54,purple)}
+      ${icoTile(16,151,invspec?teal:purple,solverIco)}
+      <g text-anchor="start" transform="translate(52 0)">
+        <text y="159" fill="${purple}" class="qs-label">${name}</text>
+        <text y="176" fill="#11224E" font-weight="700">${solver}</text>
       </g>
       ${solverGraphic()}
-      ${signal(280,238,teal,1.1)}
+      ${signal(320,191,teal,1.1)}
     </g>
-    <g text-anchor="middle">
-      ${box(113,254,334,50,teal)}
-      <path transform="translate(134 279)" d="M0-6l13-6 13 6-13 6zM0 0l13 6 13-6M0 6l13 6 13-6" fill="none" stroke="${teal}" stroke-width="2"/>
-      <text x="290" y="275" fill="${teal}" font-size="11.5" font-weight="750">${output}</text>
-      <text x="290" y="291" class="qs-secondary">${detail}</text>
+    <g>
+      ${box(148,203,344,43,teal)}
+      <circle cx="176" cy="224.5" r="15" fill="#FFFFFF" stroke="${teal}" stroke-opacity=".35" stroke-width="1.2"/>
+      <image href="assets/unimerge-logo.png" x="165" y="213.5" width="22" height="22" preserveAspectRatio="xMidYMid meet"/>
+      <text x="202" y="221" fill="${teal}" font-size="11.2" font-weight="750">${output}</text>
+      <text x="202" y="236" class="qs-secondary">${detail}</text>
     </g>`;
 }
-
 let recipeIndex=0;
 function renderRecipe(){
-  const models=tr("1 Shared Base + K ≥ 2 same-base experts (LLM & MLLM)","1 共享基座 + K ≥ 2 同基座专家（LLM 与 MLLM）");
-  const source=tr('Local JSONL or <a href="#agent">Step 01 · Auto-Merge Agent</a>',
-    '自备 JSONL，或由上方 <a href="#agent">步骤 01 · Auto-Merge Agent</a> 自动构建');
-  const scope=tr("Full-parameter (vision + language; MLLM-only vision isolation)",
-    "全参融合（视觉 + 语言；视觉层自动隔离纯文本专家）");
+  const models=tr("1 Base + K ≥ 2 Specialists (LLM & MLLM)","1 基座 + K ≥ 2 同基座专家（LLM & MLLM）");
+  const source=tr('Local JSONL or <a href="#agent">Step 01 · Skills</a>','自备 JSONL 或 <a href="#agent">步骤 01 自动构建</a>');
+  const scope=tr("Full-Param (MLLM-only vision lock)","全参融合（视觉层隔离纯文本专家）");
   const recipes=[
-    {
-      name:"CADS-Flow",method:"cads-flow",
-      tag:tr("Lightweight","轻量单轮"),tagBlue:true,
-      badge:tr("1-Pass","单轮闭式"),
-      calibration:tr("16–256 / expert","16–256 条/专家"),
-      solver:tr("1-Pass Dual-Subspace Spectral Flow","单轮双子空间谱流"),
-      bestFor:tr("Fast single-pass multi-domain merges when only specialist calibration prompts are available.",
-        "仅有各领域专家校准数据时，单轮闭式快速完成多域融合。"),
-      data:tr("Answer-free specialist prompts (16–256 per expert, default 256)","各专家无答案校准样本（16–256 条/专家，默认 256）"),
-      tip:tr("Powers our General-10in1 benchmarks using 192 prompts per specialist with zero general anchor overhead.",
-        "General-10in1 实测仅需每专家 192 条无答案样本即可实现单轮闭式高速融合。")
-    },
     {
       name:"CalibFlow",method:"calibflow",
       tag:tr("Flagship","旗舰主推"),tagBlue:false,
       badge:tr("2-Pass IRLS","两轮 IRLS"),
       calibration:tr("16–256 + Anchor","16–256 + 锚点"),
-      solver:tr("2-Pass Smooth-tanh IRLS + Anchor","两轮平滑 tanh IRLS + 通用锚点"),
-      bestFor:tr("Flagship multi-domain LLM + MLLM merges needing strong general retention alongside specialist gains.",
-        "旗舰多域 LLM + MLLM 混融首选：通用锚点防遗忘，兼顾专家大幅跃升。"),
-      data:tr('Specialist prompts + <span class="qs-anchor">General Anchor (16–256 each, λ_gen = 1.0)</span>',
-        '专家无答案样本 + <span class="qs-anchor">通用锚点（各 16–256 条，λ_gen = 1.0）</span>'),
-      tip:tr("For multi-λ sweeps on the same expert pool, cache intermediate Gram matrices on local /tmp disk and clean up after export.",
-        "同一专家池扫多个 λ 权重时，可在本地临时盘复用 Gram 矩阵缓存以显著提速。")
+      solver:tr("2-Pass IRLS + Anchor","两轮 IRLS + 通用锚点"),
+      bestFor:tr("Multi-domain LLM + MLLM & 27B–31B merges with strong retention (TR-CalibFlow adds trust_cap=0.35).",
+        "多域 LLM + MLLM 及 27B–31B 异构融合首选（TR-CalibFlow 叠加信赖域安全带）。"),
+      data:tr('16–256 / exp + <span class="qs-anchor">General Anchor (λ_gen = 1.0)</span>',
+        '16–256 条/专家 + <span class="qs-anchor">通用锚点（λ_gen = 1.0）</span>'),
+      tip:tr("Includes 1-pass CADS-Flow & 3D MoE slicing (TR-CalibFlow-MoE); shares local /tmp Gram cache.",
+        "涵盖单轮 CADS-Flow 与 3D MoE 切片版，本地 /tmp 可共享 Gram 缓存。")
+    },
+    {
+      name:"InvSpec",method:"invspec",
+      tag:tr("Pareto #1 · 23–35×","帕累托第 1 · 23–35×"),tagBlue:true,
+      badge:tr("RDR-8 + CoNorm","RDR-8 单 Cholesky"),
+      calibration:tr("16–256 + Anchor","16–256 + 锚点"),
+      solver:tr("Single-Cholesky RDR-8","单 Cholesky RDR-8"),
+      bestFor:tr("9B–31B dense & hybrid VLMs targeting top Pareto score, 23–35× speedup, and clone/noise immunity.",
+        "9B–31B 稠密与混合多模态最优帕累托：提速 23–35×，抗克隆/噪声漂移 0.0002%。"),
+      data:tr('16–256 / exp + <span class="qs-anchor">Shared /tmp Gram Cache</span>',
+        '16–256 条/专家 + <span class="qs-anchor">复用 CalibFlow /tmp 缓存</span>'),
+      tip:tr("#1 on 25-bench Qwen3.5-9B (98.10%) & Gemma-4-12B-IT (98.93%); ~8 min solve with Gram cache.",
+        "25 榜 Qwen3.5-9B（98.10%）与 Gemma-4-12B-IT（98.93%）第 1；复用缓存约 8 分钟出结果。")
+    },
+    {
+      name:"PythaFold",method:"pythafold",
+      tag:tr("0 GB Gram · MoE","零 Gram · MoE 路由"),tagBlue:true,
+      badge:tr("0 GB Gram","0 GB 零缓存"),
+      calibration:tr("24/exp + 72","24/专家 + 72"),
+      solver:tr("0 GB · Block-Fold MoE","0 GB · 块级折叠 MoE"),
+      bestFor:tr("256E+ Sparse-MoE & storage-tight clusters: drops >360 GB Gram cache and unlocks MoE routers.",
+        "256E+ 稀疏 MoE 与零缓存预算首选：省去 >360 GB Gram 并解锁 40/40 层 MoE 路由。"),
+      data:tr('24 / exp + <span class="qs-anchor">72 Anchor (0 GB Gram)</span>',
+        '24 条/专家 + <span class="qs-anchor">72 条锚点（0 GB 缓存）</span>'),
+      tip:tr("+3.27 pp over frozen-router CalibFlow on 35B MoE & #1 cross-regime 4B (67.44%), folded to BF16.",
+        "35B MoE 超冻结路由 CalibFlow +3.27 pp，4B 跨范式总第 1（67.44%），无损折回 BF16。")
     },
     {
       name:"ModuleFit",method:"modulefit",
-      tag:tr("High-Conflict","高冲突小模型"),tagBlue:true,
+      tag:tr("High-Conflict · 0.8B–2B","高冲突小模型"),tagBlue:false,
       badge:tr("4-Stage FP64","四级 FP64"),
-      calibration:tr("256 / expert","256 条/专家"),
-      solver:tr("Hierarchical FP64 Fit","分层 FP64 拟合"),
-      bestFor:tr("High-conflict compact models (0.8B–2B) where 4-stage FP64 activation fitting resolves interference.",
-        "攻克 0.8B–2B 高冲突小模型融合，四级 FP64 激活拟合精准消解参数干扰。"),
-      data:tr("Answer-free specialist prompts (256 per expert)","各专家无答案校准样本（256 条/专家）"),
-      tip:tr("Powers Domain-Mix 2B; for larger 4B–35B+ scales, start with CalibFlow or CADS-Flow for faster turnaround.",
-        "用于 Domain-Mix 2B；4B–35B+ 中大型模型建议优先尝试 CalibFlow 或 CADS-Flow 获取更高效率。")
+      calibration:tr("256 / exp","256 条/专家"),
+      solver:tr("4-Stage FP64 Fit","四级 FP64 拟合"),
+      bestFor:tr("Compact high-conflict merges (0.8B–2B, K≥12) where hierarchical FP64 fitting resolves interference.",
+        "0.8B–2B（K≥12）高冲突小模型首选：四级 FP64 激活拟合消解容量干扰。"),
+      data:tr("256 answer-free prompts / expert","256 条无答案样本 / 专家"),
+      tip:tr("Powers Domain-Mix 2B; for 9B–35B+ pools, prefer InvSpec, TR-CalibFlow, or PythaFold.",
+        "用于 Domain-Mix 2B；9B–35B+ 建议优先选用 InvSpec、TR-CalibFlow 或 PythaFold。")
     },
     {
       name:"WUDI",method:"wudi",
-      tag:tr("Data-Free","零数据免校准"),tagBlue:false,
+      tag:tr("Data-Free","免数据零校准"),tagBlue:false,
       badge:tr("Data-Free","免数据"),
-      calibration:tr("0 Samples","0 条样本"),
-      solver:tr("Data-Free Task-Interference Optimization","免数据任务干扰优化"),
-      bestFor:tr("Zero-data instant merging when no calibration prompts exist or for rapid baseline prototyping.",
-        "完全无需校准样本的零数据即时融合，适合快速验证与零样本基线构建。"),
-      data:tr("None · Data-Free (0 calibration files)","无需校准数据（零样本、0 校准文件）"),
-      source:tr('None required (optional <a href="#agent">Step 01 · Agent</a> for discovery & audit)',
-        '无需准备数据（可用上方 <a href="#agent">步骤 01 · Agent</a> 自动发现专家与审协议）'),
-      scope:tr("Full-parameter (vision + language; supports text-only vision lock)",
-        "全参融合（视觉 + 语言；纯文本场景可一键锁定基座视觉塔）"),
-      tip:tr("Switch seamlessly across all 13+ community data-free baselines (OptMerge, TIES, DARE, Task Arithmetic) from the same GitHub presets.",
-        "同一套 GitHub 预设即可一键切换 OptMerge、TIES、DARE 等 13+ 社区免数据经典基线。")
+      calibration:tr("0 Samples","0 样本"),
+      solver:tr("Data-Free Interference Opt","免数据干扰优化"),
+      bestFor:tr("Instant zero-data merging when no calibration set exists or as a clean baseline.",
+        "零样本即时融合，适合无校准数据或快速基线对照。"),
+      data:tr("None (0 calibration files)","无需校准（0 文件）"),
+      source:tr('None (run <a href="#agent">Step 01 Audit</a> first)','无需数据（建议先跑 <a href="#agent">步骤 01 审计</a>）'),
+      scope:tr("Full-Param (optional vision lock)","全参融合（支持一键锁定视觉塔）"),
+      tip:tr("One config switches all 13 data-free baselines (OptMerge, TIES, DARE, Task Arithmetic).",
+        "一套配置自由切换 OptMerge、TIES、DARE 等 13 种社区免数据基线。")
     }
   ];
   const recipe=recipes[recipeIndex];
@@ -14044,7 +15173,7 @@ function initRecipePlayback(){
 const TOOLKIT_PILLARS=[
   {
     id:"frontier",
-    title:["17+ Unified Solvers · Always Frontier","17+ 统一融合算法 · 持续演进"]
+    title:["19 Unified Solvers · Always Frontier","19 种统一融合算法 · 持续演进"]
   },
   {
     id:"fullstack",
@@ -14124,15 +15253,15 @@ function initReleaseSpotlight(){
   watchMotion(section,active=>{playing=active;schedule();});
 }
 const hfStats={
-  totalDl:100816,officialDl:31078,communityDl:69738,
-  totalLikes:277,officialLikes:246,communityLikes:31,
-  officialCount:9,communityCount:67,live:false
+  totalDl:205051,officialDl:95183,communityDl:109868,
+  totalLikes:382,officialLikes:331,communityLikes:51,
+  officialCount:10,communityCount:86,live:false
 };
 function fmtCompact(n){
   const v=Number(n)||0;
   if(v>=1e6)return (v/1e6).toFixed(1)+"M";
   if(v>=1e4)return (v/1e3).toFixed(1)+"K";
-  return v.toLocaleString("en-US");
+  return Math.round(v).toLocaleString("en-US");
 }
 function renderHfStats(){
   const dlVal=$("hf-dl-val"),dlSub=$("hf-dl-sub"),dlCard=$("kpi-hf-dl");
@@ -14164,7 +15293,7 @@ async function initLiveHfStats(){
   const controller=typeof AbortController==="function"?new AbortController():null;
   const timer=controller?setTimeout(()=>controller.abort(),8000):0;
   try{
-    const officialIds=[...new Set([modelData,modelDataMix16,modelDataQwen4].flatMap(obj=>Object.values(obj).map(m=>m&&m.model).filter(Boolean)))];
+    const officialIds=[...new Set([modelData,modelDataMix16,modelDataQwen4,modelDataEmbodied].flatMap(obj=>Object.values(obj).map(m=>m&&m.model).filter(Boolean)))];
     const officialSet=new Set(officialIds);
     const expand="&expand[]=downloads&expand[]=downloadsAllTime&expand[]=likes";
     const queries=[
@@ -14446,6 +15575,8 @@ watchMotion($("radar"),undefined,"radar-paused");
 initAgentWorkflow();
 initChartTooltip();
 initScrollNav();
+const shortSeries=matchMedia('(max-width:680px)');
+shortSeries.addEventListener('change',()=>{renderSeriesControls();syncSegments()});
 </script>
 </body>
 </html>
