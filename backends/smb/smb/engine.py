@@ -153,8 +153,9 @@ def validate_config(cfg):
         pf.validate_settings(s['pythafold'])
     if 'gram_tail_tokens' in s and (type(s['gram_tail_tokens']) is not int or s['gram_tail_tokens'] < 1):
         raise ValueError('gram_tail_tokens must be a positive integer')
-    if (s['dtype'],s['attention'],s['esm_variant'],s['input_mode'],s['unsupported_selected_rule']) != (
-        'bfloat16','eager','pinned_cvpr_vit_static','image_question_only','mean_delta'):
+    if (s['dtype'],s['attention'],s['esm_variant'],s['unsupported_selected_rule']) != (
+        'bfloat16','eager','pinned_cvpr_vit_static','mean_delta') or s['input_mode'] not in (
+        'image_question_only','image_question_with_response'):
         raise ValueError('unsupported algorithm/IO/precision variant')
     for key in ('max_pixels','max_input_tokens','cpu_threads'):
         if type(s[key]) is not int or s[key]<1:
@@ -295,12 +296,14 @@ def prepare(config_path, method, root, fixture=None):
                 local_files_only=True,
                 trust_remote_code=(model_type in adapter.QWEN4_MOE_MODEL_TYPES),
             )
+        consume_resp = cfg['settings']['input_mode'] == 'image_question_with_response'
         for i,role in enumerate(tuple(e['role'] for e in cfg['experts'])):
             pool,info=sample_source(
                 cfg['training_sources'][role], role, cfg['sampling_pool_per_domain'],
                 role_seed(cfg['seed'], role, i, cfg.get('sample_seed_mode', 'role_hash')),
                 require_unique_images=(method == 'esm'),
                 legacy=cfg.get('sample_seed_mode') == 'legacy',
+                consume_response=consume_resp,
             )
             if method == 'esm' and any(not r['images'] for r in pool[:cfg['samples_per_domain']]):
                 raise ValueError('ESM requires image calibration for this adapter: ' + role)

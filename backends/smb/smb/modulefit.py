@@ -3,19 +3,20 @@
 100% mathematically equivalent accelerated implementation:
   0. Equal-expert-mean initialization (`Mean`) for the block's parameters (2D weights + 1D norms/biases/convs),
      with NO redundant pre-stage `regmean_init`.
-  1. Hierarchical Linear stage ('linear'): closed-form Token-Category-Balanced Native RegMean++
+  1. Hierarchical Linear stage ('linear'): closed-form Two-Class-Balanced Native RegMean++
      (`alpha = settings['regmean_alpha']`, default `0.3`, `rhs_mode = 'student_gram'`) solved sequentially
      across the block's intra-block topological levels (4 levels on language & vision blocks, 2 on merger).
-     Each prompt gives equal total weight across present token classes (`image : text : special`,
-     with NO `1/||y_t||^2` norm division in the Gram matrix); unobserved input coordinates fall back to Base.
+     Each prompt gives equal total weight across present token classes (`image : non-image`,
+     with NO `1/||y_t||^2` norm division in the Gram matrix); input columns below the absolute Gram cutoff retain Base.
   2. Component stage ('attention' -> 'ffn', default 100 steps each, constant lr 2e-6) &
   3. Block stage ('block', default 100 steps, constant lr 1e-6):
-     - Runtime-verified FlashAttention-2 / fused SDPA fast-path with `attention_mask=None` (`is_causal=True`
-       on full-attention language layers, varlen / per-image SDPA on vision blocks; zero 4D mask allocations).
+     - Normalized by per-expert expectation mean-square target energy (`1 / E_e[||y||^2]`) rather than per-token `1/||y_t||^2`.
+     - Runtime-verified FlashAttention-2 / fused SDPA fast-path (`attention_mask=None` on Qwen causal layers,
+       explicit hybrid sliding/full mask SDPA on Gemma-4 layers, varlen / per-image SDPA on vision blocks).
      - Sequence Group Packing (`pack_target_tokens = 32768`, `pack_max_seqs = 16`): precomputes frozen
-       pre-attention `input_layernorm(x)` / `norm1(x)` ONCE before the 100-step `block` loop, packs
-       `post_attention_layernorm + mlp` / `norm2 + mlp` across all sequences in each group into a single
-       large Tensor-Core GEMM pass, evaluates vectorized FP32 relative-MSE loss, and runs ONE
+       pre-attention `input_layernorm(x)` / `norm1(x)` ONCE before the 100-step `block` loop (supporting both
+       2-norm Qwen blocks and 4-norm Gemma-4 blocks), packs post-attention norms + MLP across all sequences
+       in each group into a single large Tensor-Core GEMM pass, evaluates vectorized FP32 loss, and runs ONE
        `torch.autograd.grad` per group with device-resident loss accumulation (zero per-sample GPU->CPU sync).
      - Large Tensor-Core FFN chunks (`token_chunk = 65536`), single coalesced flat FP32 gradient buffer,
        and fused multi-tensor FP32 master `Adam(foreach=True)` + `torch._foreach_copy_`.
@@ -37,11 +38,12 @@ from .common import event, finite
 from .training_attention import configure_training_attention, RECOMPUTE_ATTN_IMPL
 
 CATBAL_SOLVER = 'catbal_native_regmean_plusplus'
-CATBAL_OBJECTIVE = 'sample_mean_of_class_means_of_per_token_mse_with_regmeanpp_diagonal_shrinkage'
-OBJECTIVE = 'sample_mean_of_class_means_of_per_token_mse_over_expert_mean_square'
+CATBAL_OBJECTIVE = 'two_class_sample_mean_mse_with_regmeanpp_diagonal_shrinkage'
+OBJECTIVE = 'two_class_sample_mean_mse_over_expert_expectation_mean_square'
 VALID_STAGES = ('linear', 'attention', 'ffn', 'block')
 STAT_TOKEN_CHUNK = 16384
 DEAD_ACTIVATION_EPS = 1e-6
+DEAD_DIAG_THRESHOLD = 1e-6
 DEFAULT_PACK_TARGET_TOKENS = 32768
 DEFAULT_PACK_MAX_SEQS = 16
 _DECODER_EXPLICIT_KWARGS = frozenset(('position_embeddings', 'attention_mask', 'position_ids', 'past_key_values'))
@@ -210,10 +212,25 @@ def update_lr(initial_lr, completed_steps, decay_every, multiplier=0.5):
 
 
 def _set_block_attn_impl(block_mod, impl_name: str):
-    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Attention, Qwen3_5VisionAttention
+    attn_types = []
+    try:
+        from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Attention, Qwen3_5VisionAttention
+        attn_types.extend([Qwen3_5Attention, Qwen3_5VisionAttention])
+    except Exception:
+        pass
+    for mod_path, cls_name in (
+        ('transformers.models.gemma4_unified.modeling_gemma4_unified', 'Gemma4UnifiedTextAttention'),
+        ('transformers.models.gemma4.modeling_gemma4', 'Gemma4TextAttention'),
+    ):
+        try:
+            m = __import__(mod_path, fromlist=[cls_name])
+            attn_types.append(getattr(m, cls_name))
+        except Exception:
+            pass
+    attn_types = tuple(attn_types)
     changed = 0
     for submodule in block_mod.modules():
-        if isinstance(submodule, (Qwen3_5Attention, Qwen3_5VisionAttention)):
+        if attn_types and isinstance(submodule, attn_types):
             cfg_copy = copy.copy(submodule.config)
             cfg_copy._attn_implementation = impl_name
             submodule.config = cfg_copy
@@ -247,15 +264,17 @@ def _is_gemma4(model) -> bool:
 
 def configure_fast_prefix_attention(model, device, blocks, scope_policy=None):
     """Ensure restored prefix ModuleFit blocks use the same fast attention kernel on resume."""
-    if _is_qwen_moe(model) or _is_gemma4(model):
+    if _is_qwen_moe(model):
         return
-    cand = preferred_fast_attn_candidates(device)[0]
+    is_g4 = _is_gemma4(model)
+    cand = 'sdpa' if is_g4 else preferred_fast_attn_candidates(device)[0]
+    fast_none = not is_g4
     for b in blocks:
         if is_modulefit_block(b, scope_policy):
             bm = model.get_submodule(b['name'])
             if attention_branch_name(bm) in {'self_attn', 'attn'}:
                 _set_block_attn_impl(bm, cand)
-                setattr(bm, '_modulefit_fast_attn_state', (cand, True))
+                setattr(bm, '_modulefit_fast_attn_state', (cand, fast_none))
 
 
 @torch.no_grad()
@@ -269,7 +288,7 @@ def configure_fast_block_attention(models, devices, block, sample_cached=None) -
     block_name = block['name']
     block_mod0 = models[0].get_submodule(block_name)
     cache_attr = '_modulefit_fast_attn_state'
-    if _is_qwen_moe(models[0]) or _is_gemma4(models[0]):
+    if _is_qwen_moe(models[0]):
         state = ('eager', False)
         for m in models:
             setattr(m.get_submodule(block_name), cache_attr, state)
@@ -291,23 +310,25 @@ def configure_fast_block_attention(models, devices, block, sample_cached=None) -
             setattr(m.get_submodule(block_name), cache_attr, state)
         return state
 
+    is_g4 = _is_gemma4(models[0])
     device0 = devices[0]
-    candidates = preferred_fast_attn_candidates(device0)
+    candidates = ('sdpa',) if is_g4 else preferred_fast_attn_candidates(device0)
+    try_fast_none = not is_g4
 
     if sample_cached is None:
         chosen = candidates[0]
         for m in models:
             bm = m.get_submodule(block_name)
             _set_block_attn_impl(bm, chosen)
-            setattr(bm, cache_attr, (chosen, True))
-        return chosen, True
+            setattr(bm, cache_attr, (chosen, try_fast_none))
+        return chosen, try_fast_none
 
     ctx = torch.cuda.device(device0) if str(device0).startswith('cuda') else nullcontext()
     with ctx, fast_runtime_context([device0]):
         from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
         ref_impl = (
             'smb_calibration_eager'
-            if (block['family'] == 'language' and 'smb_calibration_eager' in ALL_ATTENTION_FUNCTIONS)
+            if (block['family'] == 'language' and 'smb_calibration_eager' in ALL_ATTENTION_FUNCTIONS and not is_g4)
             else 'eager'
         )
         # Reference forward using eager (+ explicit 4D causal mask on language full_attention)
@@ -321,21 +342,25 @@ def configure_fast_block_attention(models, devices, block, sample_cached=None) -
         for cand in candidates:
             try:
                 _set_block_attn_impl(block_mod0, cand)
-                h_fast, kw_fast = prepare_block_kwargs(models[0], block, sample_cached, device0, fast_causal_none=True)
+                h_fast, kw_fast = prepare_block_kwargs(models[0], block, sample_cached, device0, fast_causal_none=try_fast_none)
                 out_fast = output_tensor(block_mod0(h_fast, **kw_fast)).float()
                 if bool(torch.isfinite(out_fast).all()):
                     rel_diff = float(((out_fast - out_ref).norm() / ref_norm).cpu().item())
                     if rel_diff < 5e-3:
                         chosen_impl = cand
-                        chosen_fast_none = True
+                        chosen_fast_none = try_fast_none
                         break
             except Exception:
                 continue
 
         if chosen_impl is None:
-            configure_training_attention(block_mod0)
-            chosen_impl = RECOMPUTE_ATTN_IMPL
-            chosen_fast_none = False
+            if is_g4:
+                chosen_impl = 'eager'
+                chosen_fast_none = False
+            else:
+                configure_training_attention(block_mod0)
+                chosen_impl = RECOMPUTE_ATTN_IMPL
+                chosen_fast_none = False
 
     state = (chosen_impl, chosen_fast_none)
     for m in models:
@@ -385,14 +410,12 @@ def special_token_ids(base_path, model_config):
     return torch.tensor(sorted(special), dtype=torch.long)
 
 
-def group_weights(ids, image_id, special_ids):
-    """Equal total weight across each present token class (image, text, special) within one prompt."""
+def group_weights(ids, image_id, special_ids=None):
+    """Equal total weight across each present token class (2-class: image vs text+special) within one prompt."""
     if ids.ndim != 1:
         raise ValueError('Expected 1D token ID tensor per prompt')
     image = ids.eq(image_id) if isinstance(image_id, int) else torch.zeros_like(ids, dtype=torch.bool)
-    spec_ids = special_ids.to(ids.device)
-    special = (torch.isin(ids, spec_ids) & ~image) if spec_ids.numel() > 0 else torch.zeros_like(ids, dtype=torch.bool)
-    masks = torch.stack((image, ~(image | special), special))
+    masks = torch.stack((image, ~image))
     counts = masks.sum(1)
     present = counts.gt(0)
     if not bool(present.any()):
@@ -402,13 +425,12 @@ def group_weights(ids, image_id, special_ids):
 
 
 def build_token_metadata(rows, read_input, base_path, model_config):
-    spec_ids = special_token_ids(base_path, model_config)
     image_id = getattr(model_config, 'image_token_id', None)
     meta = {}
     for row in rows:
         inp = read_input(row)
         ids = inp['input_ids'][0]
-        w, c = group_weights(ids, image_id, spec_ids)
+        w, c = group_weights(ids, image_id, None)
         meta[row['id']] = {'weights': w, 'counts': c, 'length': int(ids.numel())}
     return meta
 
@@ -421,13 +443,61 @@ def sample_token_weights(block_family: str, rid: str, num_tokens: int, token_met
         w = token_meta[rid]['weights']
         if int(w.numel()) != num_tokens:
             raise ValueError(f'Language token metadata length mismatch for {rid}: {w.numel()} vs {num_tokens}')
-        return w
+        return w.to(torch.float32)
     # Vision & merger blocks process exclusively image tokens (1 present class -> uniform 1/T per sample)
     return torch.full((num_tokens,), 1.0 / float(num_tokens), dtype=torch.float32)
 
 
+def compute_expert_expectation_energies(
+    rows, targets_by_rid, block_family: str, token_meta: dict, role_to_idx: dict, num_experts: int,
+    *, block_name: str, stage_name: str,
+) -> list[float]:
+    """Compute class-balanced per-expert expectation mean-square target energy:
+       E_e = (1 / S_e) * sum_{s in expert e} sum_t w_{s,t} * (||y_{s,t}||_2^2 / d).
+    """
+    sums = [0.0] * num_experts
+    cnts = [0] * num_experts
+    for row in rows:
+        rid = row['id']
+        e = role_to_idx[row['role']]
+        y = targets_by_rid[rid]
+        y_2d = y.detach().reshape(-1, y.shape[-1]).float()
+        w_tok = sample_token_weights(block_family, rid, y_2d.shape[0], token_meta)
+        if y_2d.shape[0] != w_tok.shape[0]:
+            raise ValueError(
+                f'Token weight/target length mismatch in {block_name}/{stage_name} ({row["role"]}/{rid}): '
+                f'{w_tok.shape} vs {y_2d.shape}'
+            )
+        tok_msq = y_2d.square().mean(dim=-1).to(torch.float64)
+        if not bool(torch.isfinite(tok_msq).all()):
+            raise ValueError(f'Non-finite expert target energy in {block_name}/{stage_name} ({row["role"]}/{rid})')
+        sample_msq = float((tok_msq @ w_tok.to(torch.float64)).item())
+        if not math.isfinite(sample_msq) or sample_msq < 0.0:
+            raise ValueError(f'Invalid sample mean-square energy in {block_name}/{stage_name} ({row["role"]}/{rid}): {sample_msq}')
+        sums[e] += sample_msq
+        cnts[e] += 1
+    energies = [0.0] * num_experts
+    for e in range(num_experts):
+        if cnts[e] > 0:
+            val = sums[e] / float(cnts[e])
+            if not math.isfinite(val) or val <= 0.0:
+                raise ValueError(f'Non-positive expert expectation energy E_{e}={val} in {block_name}/{stage_name}')
+            energies[e] = val
+    return energies
+
+
+def expert_relative_weights(w_tok: torch.Tensor, expert_energy: float) -> torch.Tensor:
+    """Normalize per-token 2-class weights by expert expectation mean-square energy E_e (no per-token 1/||y_t||^2)."""
+    if not math.isfinite(expert_energy) or expert_energy <= 0.0:
+        raise ValueError(f'Invalid expert_energy={expert_energy}')
+    rel = (w_tok.detach().to(torch.float64) / float(expert_energy)).to(torch.float32).cpu()
+    if not bool(torch.isfinite(rel).all()):
+        raise ValueError('Non-finite relative token weights')
+    return rel
+
+
 def relative_weights(target, weights, *, block_name, role, sample_id):
-    """Divide token class weight by per-token expert target mean-square energy."""
+    """Legacy per-token target mean-square energy division helper."""
     t = target.detach().float()
     t_2d = t.reshape(-1, t.shape[-1])
     energy = t_2d.square().mean(dim=-1)
@@ -708,11 +778,12 @@ def _solve_linear_catbal_regmeanpp(
     device,
     label: str,
 ):
-    """Exact FP64 closed-form Token-Category-Balanced Native RegMean++ solver (`rhs_mode = 'student_gram'`).
+    """Exact streaming low-memory FP64 closed-form Two-Class-Balanced Native RegMean++ solver (`rhs_mode = 'student_gram'`).
 
     Solves `(sum_e G_tilde_e) (W*)^T = sum_e G_tilde_e W_e^T` where
     `G_e = (1 / S_e) sum_s X_{e,s}^T diag(w_{e,s}) X_{e,s}` and
-    `G_tilde_e = alpha * G_e + (1 - alpha) * diag(G_e)`, falling back to `base_weight` on unobserved input dims.
+    `G_tilde_e = alpha * G_e + (1 - alpha) * diag(G_e)`, retaining `base_weight` on coordinates below `DEAD_DIAG_THRESHOLD`.
+    Streams one expert weight matrix at a time in FP64 so large-vocabulary/high-width projections fit cleanly in GPU VRAM.
     """
     if not (0.0 <= float(alpha) <= 1.0) or not math.isfinite(float(alpha)):
         raise ValueError(f'Invalid regmean_alpha for {label}: {alpha}')
@@ -724,29 +795,39 @@ def _solve_linear_catbal_regmeanpp(
     if not active_experts:
         raise ValueError(f'At least one expert requires >= 1 calibration sample in {label}')
 
+    thresh = float(DEAD_DIAG_THRESHOLD)
     d_out, d_in = init_weight.shape
-    G_hat = [None] * num_experts
-    G_shrunk = [None] * num_experts
+    LHS = None
+    RHS = None
     for e in active_experts:
         g_e = (G_total[e].to(device=device) / float(sample_counts[e])).to(dtype=torch.float64)
         g_e = 0.5 * (g_e + g_e.T)
         if bool((g_e.diagonal() < 0).any()):
             raise ValueError(f'Negative Gram diagonal in {label} for expert {roles[e]}')
         g_tilde = alpha * g_e
-        g_tilde.diagonal().add_((1.0 - alpha) * g_e.diagonal())
-        G_hat[e] = g_e
-        G_shrunk[e] = g_tilde
+        g_tilde.diagonal().copy_(g_e.diagonal())
+        w_e = expert_weights[e].detach().to(torch.bfloat16).to(device=device, dtype=torch.float64)
+        rhs_e = w_e @ g_tilde
+        if LHS is None:
+            LHS = g_tilde
+            RHS = rhs_e
+        else:
+            LHS = LHS + g_tilde
+            RHS = RHS + rhs_e
+        del g_e, g_tilde, w_e, rhs_e
 
-    We_fp64 = [w.detach().to(torch.bfloat16).to(device=device, dtype=torch.float64) for w in expert_weights]
-    LHS = sum(G_shrunk[e] for e in active_experts)
     LHS = 0.5 * (LHS + LHS.T)
-    RHS = sum(We_fp64[e] @ G_shrunk[e] for e in active_experts)
+    diag = LHS.diagonal()
+    if not bool(torch.isfinite(diag).all()):
+        raise FloatingPointError(f'Non-finite Gram diagonal in {label}')
+    g_bar = float(diag.mean().cpu().item())
 
-    active = LHS.diagonal() > 0
-    dead = ~active
+    dead = diag < thresh
+    active = ~dead
     dead_count = int(dead.sum().item())
     if dead_count > 0:
-        if bool((LHS[dead] != 0).any()) or bool((LHS[:, dead] != 0).any()):
+        zero = diag == 0
+        if bool((LHS[zero] != 0).any()) or bool((LHS[:, zero] != 0).any()):
             raise RuntimeError(f'Non-zero off-diagonal on zero-diagonal Gram coordinate in {label}')
         W_star = base_weight.detach().to(torch.bfloat16).to(device=device, dtype=torch.float64).clone()
     else:
@@ -755,43 +836,57 @@ def _solve_linear_catbal_regmeanpp(
     if bool(active.any()):
         LHS_act = 0.5 * (LHS[active][:, active] + LHS[active][:, active].T)
         RHS_act = RHS[:, active]
+        if dead_count:
+            RHS_act = RHS_act - W_star[:, dead] @ LHS[dead][:, active]
         try:
             L_chol = torch.linalg.cholesky(LHS_act)
             solved_T = torch.cholesky_solve(RHS_act.T.contiguous(), L_chol)
             W_star[:, active] = solved_T.T
+            del L_chol, solved_T
         except torch.linalg.LinAlgError:
             solved_T = torch.linalg.lstsq(LHS_act.cpu(), RHS_act.T.contiguous().cpu()).solution
             W_star[:, active] = solved_T.T.to(device=device, dtype=torch.float64)
+            del solved_T
         kkt_num = float((W_star[:, active] @ LHS_act - RHS_act).norm().cpu().item())
         kkt_den = max(float(RHS_act.norm().cpu().item()), 1e-30)
         kkt_rel = kkt_num / kkt_den
+        del LHS_act, RHS_act
     else:
         kkt_rel = 0.0
 
+    del LHS, RHS
     if not math.isfinite(kkt_rel) or kkt_rel > 1e-5:
         raise FloatingPointError(f'Closed-form RegMean++ KKT residual too large in {label}: {kkt_rel}')
 
-    def _eval_discrepancy(W_bf16: torch.Tensor):
-        W_d = W_bf16.to(device=device, dtype=torch.float64)
-        vals = []
-        for e in range(num_experts):
-            if G_hat[e] is None:
-                vals.append(0.0)
-                continue
-            diff = W_d - We_fp64[e]
-            ell_e = float(((diff * (diff @ G_hat[e])).sum() / d_out).cpu().item())
+    init_bf16 = init_weight.detach().to(torch.bfloat16)
+    final_bf16 = W_star.to(torch.bfloat16)
+    del W_star
+
+    W0_d = init_bf16.to(device=device, dtype=torch.float64)
+    W1_d = final_bf16.to(device=device, dtype=torch.float64)
+    vals0, vals1 = [], []
+    active_set = set(active_experts)
+    for e in range(num_experts):
+        if e not in active_set:
+            vals0.append(0.0)
+            vals1.append(0.0)
+            continue
+        g_e = (G_total[e].to(device=device) / float(sample_counts[e])).to(dtype=torch.float64)
+        g_e = 0.5 * (g_e + g_e.T)
+        w_e = expert_weights[e].detach().to(torch.bfloat16).to(device=device, dtype=torch.float64)
+        for W_d, vals in ((W0_d, vals0), (W1_d, vals1)):
+            diff = W_d - w_e
+            ell_e = float(((diff * (diff @ g_e)).sum() / d_out).cpu().item())
             ell_e = 0.0 if (-1e-12 < ell_e < 0.0) else ell_e
             if not math.isfinite(ell_e):
                 raise FloatingPointError(f'Non-finite ModuleFit linear loss in {label}: {ell_e}')
             vals.append(ell_e)
-        mean_val = sum(vals[e] for e in active_experts) / len(active_experts)
-        return vals, mean_val
+            del diff
+        del g_e, w_e
+    del W0_d, W1_d
 
-    init_bf16 = init_weight.detach().to(torch.bfloat16)
-    final_bf16 = W_star.to(torch.bfloat16)
-    vals0, mean0 = _eval_discrepancy(init_bf16)
-    vals1, mean1 = _eval_discrepancy(final_bf16)
-
+    mean0 = sum(vals0[e] for e in active_experts) / len(active_experts)
+    mean1 = sum(vals1[e] for e in active_experts) / len(active_experts)
     curve = [
         {'step': 0, 'lr': None, 'mean_loss': mean0, 'experts': dict(zip(roles, vals0))},
         {'step': 1, 'lr': None, 'mean_loss': mean1, 'experts': dict(zip(roles, vals1))},
@@ -800,8 +895,9 @@ def _solve_linear_catbal_regmeanpp(
         'solver': CATBAL_SOLVER,
         'regmean_alpha': alpha,
         'rhs_mode': 'student_gram',
-        'g_bar': float(LHS.diagonal().mean().cpu().item()),
+        'g_bar': g_bar,
         'dead_dims': dead_count,
+        'dead_diag_threshold': thresh,
         'kkt_rel_residual': kkt_rel,
     }
     return final_bf16.cpu().contiguous(), curve, meta
@@ -1140,7 +1236,7 @@ def fit_linear_hierarchical(
 
 @torch.no_grad()
 def eval_block_loss(models, devices, executors, *, block, student_cached, block_targets, token_meta, rows, roles):
-    """Evaluate exact post-block Loss (token-class balanced + per-token relative MSE) without per-sample sync."""
+    """Evaluate exact post-block Loss (2-class balanced + expert-expectation energy normalized MSE) without per-sample sync."""
     block_name = block['name']
     block_family = block['family']
     if rows and rows[0]['id'] in student_cached:
@@ -1152,6 +1248,10 @@ def eval_block_loss(models, devices, executors, *, block, student_cached, block_
     active_experts = [e for e, c in enumerate(sample_counts) if c > 0]
     if not active_experts:
         raise ValueError(f'At least one expert requires >= 1 calibration sample in {block_name}')
+    exp_energies = compute_expert_expectation_energies(
+        rows, block_targets, block_family, token_meta, role_to_idx, num_experts,
+        block_name=block_name, stage_name='eval_block',
+    )
     shards = token_balanced_row_shards(rows, student_cached, num_lanes)
 
     with fast_runtime_context(devices):
@@ -1169,9 +1269,7 @@ def eval_block_loss(models, devices, executors, *, block, student_cached, block_
                     yt = block_targets[rid].to(device)
                     n_tok = yt.reshape(-1, yt.shape[-1]).shape[0]
                     w_tok = sample_token_weights(block_family, rid, n_tok, token_meta)
-                    rel_w, _, _ = relative_weights(
-                        yt, w_tok, block_name=block_name, role=role, sample_id=rid
-                    )
+                    rel_w = expert_relative_weights(w_tok, exp_energies[e])
                     out = output_tensor(block_s(h_s, **kw_s))
                     err = (out.float() - yt.float()).square().mean(dim=-1).reshape(-1) @ rel_w.to(device)
                     totals[e] += err.detach().to(torch.float64)
@@ -1291,7 +1389,23 @@ def ffn_shards(expert_tensors, num_lanes):
 
 
 def _can_decompose_fast_block(mod: torch.nn.Module, submodule_path: str, selected_keys: set[str]) -> str | None:
-    """Check if `mod` is a standard language or vision block with frozen pre/post norms for packed MLP execution."""
+    """Check if `mod` is a standard Qwen (2-norm), Gemma-4 (4-norm), or vision block with frozen norms for packed MLP execution."""
+    if (
+        hasattr(mod, 'input_layernorm')
+        and hasattr(mod, 'post_attention_layernorm')
+        and hasattr(mod, 'pre_feedforward_layernorm')
+        and hasattr(mod, 'post_feedforward_layernorm')
+        and hasattr(mod, 'self_attn')
+        and hasattr(mod, 'mlp')
+    ):
+        norm_params = (
+            {f'{submodule_path}.input_layernorm.{k}' for k, _ in mod.input_layernorm.named_parameters()}
+            | {f'{submodule_path}.post_attention_layernorm.{k}' for k, _ in mod.post_attention_layernorm.named_parameters()}
+            | {f'{submodule_path}.pre_feedforward_layernorm.{k}' for k, _ in mod.pre_feedforward_layernorm.named_parameters()}
+            | {f'{submodule_path}.post_feedforward_layernorm.{k}' for k, _ in mod.post_feedforward_layernorm.named_parameters()}
+        )
+        if not (norm_params & selected_keys):
+            return 'gemma4_language_block'
     if (
         hasattr(mod, 'input_layernorm')
         and hasattr(mod, 'post_attention_layernorm')
@@ -1400,6 +1514,18 @@ def _finalize_packed_group(mod, group_items, scales, fast_block_mode, device):
                     **rest_kw,
                 )
             seq_entries.append((x.reshape(-1, x.shape[-1]), x_norm, attn_kw))
+        elif fast_block_mode == 'gemma4_language_block':
+            x_norm = mod.input_layernorm(x).contiguous()
+            rest_kw = {k: v for k, v in kw.items() if k not in (_DECODER_EXPLICIT_KWARGS | {'shared_kv_states', 'use_cache'})}
+            attn_kw = dict(
+                position_embeddings=kw.get('position_embeddings', None),
+                attention_mask=kw.get('attention_mask', None),
+                shared_kv_states={},
+                position_ids=kw.get('position_ids', None),
+                past_key_values=kw.get('past_key_values', None),
+                **rest_kw,
+            )
+            seq_entries.append((x.reshape(-1, x.shape[-1]), x_norm, attn_kw))
         elif fast_block_mode == 'vision_block':
             x_norm = mod.norm1(x).contiguous()
             seq_entries.append((x.reshape(-1, x.shape[-1]), x_norm, kw))
@@ -1461,6 +1587,37 @@ def eval_packed_or_ffn_shard(
                     del m_list
                     h_out = m_cat + mlp_mod(post_norm(m_cat))
                     del m_cat
+                    tok_mse = (h_out.float() - grp['y_cat'].float()).square().mean(dim=-1)
+                    del h_out
+                    with torch.no_grad():
+                        for exp_id, s0, s1, w_raw in grp['slices']:
+                            totals[exp_id] += (tok_mse.narrow(0, s0, s1 - s0) @ w_raw).detach().to(torch.float64)
+                    if train:
+                        grp_loss = tok_mse @ grp['w_scaled_cat']
+                        partials = torch.autograd.grad(grp_loss, param_tuple)
+                        for gv, p_grad in zip(grad_views, partials):
+                            gv.add_(p_grad.float())
+                    del tok_mse
+            elif fast_block_mode == 'gemma4_language_block':
+                attn_mod = mod.self_attn
+                post_attn_norm = mod.post_attention_layernorm
+                pre_ffn_norm = mod.pre_feedforward_layernorm
+                post_ffn_norm = mod.post_feedforward_layernorm
+                mlp_mod = mod.mlp
+                l_scalar = getattr(mod, 'layer_scalar', None)
+                for grp in payloads:
+                    m_list = []
+                    for x2d, x_norm, attn_kw in grp['seq_entries']:
+                        kw_call = dict(attn_kw, shared_kv_states={})
+                        a_out = output_tensor(attn_mod(hidden_states=x_norm, **kw_call))
+                        a_normed = post_attn_norm(a_out.reshape(-1, a_out.shape[-1]))
+                        m_list.append(x2d + a_normed)
+                    m_cat = m_list[0] if len(m_list) == 1 else torch.cat(m_list, dim=0)
+                    del m_list
+                    h_out = m_cat + post_ffn_norm(mlp_mod(pre_ffn_norm(m_cat)))
+                    del m_cat
+                    if l_scalar is not None:
+                        h_out = h_out * l_scalar
                     tok_mse = (h_out.float() - grp['y_cat'].float()).square().mean(dim=-1)
                     del h_out
                     with torch.no_grad():
@@ -1799,18 +1956,21 @@ def refine_block(
                 captured = _capture_student_submodule_inputs(
                     models, devices, executors, block, branch, student_cached, rows
                 )
+                attn_energies = compute_expert_expectation_energies(
+                    rows, attn_targets, block_family, token_meta, role_to_idx, len(roles),
+                    block_name=block_name, stage_name='attention',
+                )
                 seq_items = []
                 for row in rows:
                     rid = row['id']
+                    e = role_to_idx[row['role']]
                     x_cpu, kw_cpu = captured[rid]
                     y_cpu = attn_targets[rid]
                     n_tok = y_cpu.reshape(-1, y_cpu.shape[-1]).shape[0]
                     w_tok = sample_token_weights(block_family, rid, n_tok, token_meta)
-                    rel_w, _, _ = relative_weights(
-                        y_cpu, w_tok, block_name=block_name, role=row['role'], sample_id=rid
-                    )
+                    rel_w = expert_relative_weights(w_tok, attn_energies[e])
                     seq_items.append({
-                        'expert': role_to_idx[row['role']],
+                        'expert': e,
                         'x': x_cpu,
                         'kw': kw_cpu,
                         'y': y_cpu,
@@ -1842,8 +2002,12 @@ def refine_block(
                 captured = _capture_student_submodule_inputs(
                     models, devices, executors, block, cap_rel, student_cached, rows
                 )
+                ffn_energies = compute_expert_expectation_energies(
+                    rows, mlp_targets, block_family, token_meta, role_to_idx, len(roles),
+                    block_name=block_name, stage_name='ffn',
+                )
                 per_expert = []
-                for role in roles:
+                for e_idx, role in enumerate(roles):
                     role_rows = [r for r in rows if r['role'] == role]
                     if not role_rows:
                         per_expert.append((torch.empty((0, 1)), torch.empty((0, 1)), torch.empty((0,))))
@@ -1856,9 +2020,7 @@ def refine_block(
                         x_2d = x_cpu.reshape(-1, x_cpu.shape[-1])
                         y_2d = y_cpu.reshape(-1, y_cpu.shape[-1])
                         w_tok = sample_token_weights(block_family, rid, y_2d.shape[0], token_meta)
-                        rel_w, _, _ = relative_weights(
-                            y_2d, w_tok, block_name=block_name, role=role, sample_id=rid
-                        )
+                        rel_w = expert_relative_weights(w_tok, ffn_energies[e_idx])
                         xs_list.append(x_2d)
                         ys_list.append(y_2d)
                         ws_list.append(rel_w)
@@ -1891,18 +2053,21 @@ def refine_block(
                 del captured, per_expert, buckets
 
             elif stage_name == 'block':
+                blk_energies = compute_expert_expectation_energies(
+                    rows, block_targets, block_family, token_meta, role_to_idx, len(roles),
+                    block_name=block_name, stage_name='block',
+                )
                 seq_items = []
                 for row in rows:
                     rid = row['id']
+                    e = role_to_idx[row['role']]
                     h_cpu, kw_cpu = prepare_block_kwargs(models[0], block, student_cached[rid], 'cpu')
                     y_cpu = block_targets[rid]
                     n_tok = y_cpu.reshape(-1, y_cpu.shape[-1]).shape[0]
                     w_tok = sample_token_weights(block_family, rid, n_tok, token_meta)
-                    rel_w, _, _ = relative_weights(
-                        y_cpu, w_tok, block_name=block_name, role=row['role'], sample_id=rid
-                    )
+                    rel_w = expert_relative_weights(w_tok, blk_energies[e])
                     seq_items.append({
-                        'expert': role_to_idx[row['role']],
+                        'expert': e,
                         'x': h_cpu,
                         'kw': kw_cpu,
                         'y': y_cpu,

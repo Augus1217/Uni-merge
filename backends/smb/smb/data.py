@@ -1,4 +1,4 @@
-"""Full-stream deterministic sampling of TRAIN inputs. Assistant labels are ignored."""
+"""Full-stream deterministic sampling of TRAIN inputs (with optional pre-tokenized or opted-in responses)."""
 from __future__ import annotations
 
 from collections import Counter
@@ -10,7 +10,7 @@ import sys
 _repo = str(Path(__file__).resolve().parents[3])
 if _repo not in sys.path:
     sys.path.append(_repo)
-from core.calibration_inputs import first_prompt
+from core.calibration_inputs import first_prompt, optional_assistant_response
 import random
 import re
 
@@ -23,7 +23,7 @@ OCR_NATIVE = {
 OCR_PLAIN = "识别图中的文字，只输出识别到的文字，不要输出解释或标签。"
 
 
-def input_record(raw, role, source, line):
+def input_record(raw, role, source, line, *, consume_response=False):
     system, question = first_prompt(raw)
     images = raw.get('images', [])
     if not isinstance(images, list):
@@ -36,9 +36,29 @@ def input_record(raw, role, source, line):
             question = question[match.end():].strip()
     if not question.strip() or any(not isinstance(p, str) or not Path(p).is_absolute() for p in images):
         raise ValueError('empty_question_or_nonlocal_image')
-    return {'id': f'{role}_{line}', 'role': role, 'question': question, 'images': images,
-            'system': system, 'source': str(source), 'source_line': line, 'source_split': 'expert_training',
-            'reference_answer_consumed': False}
+    raw_resp_ids = raw.get('supervised_response_token_ids')
+    if raw_resp_ids is None:
+        resp_ids = []
+    else:
+        if not isinstance(raw_resp_ids, list):
+            raise ValueError('supervised_response_token_ids_must_be_list')
+        resp_ids = [int(t) for t in raw_resp_ids]
+        if any(t < 0 for t in resp_ids):
+            raise ValueError('negative_supervised_response_token_id')
+    resp_text = None
+    if not resp_ids and (consume_response or bool(raw.get('used_response'))):
+        resp_text = optional_assistant_response(raw)
+    used_resp = bool(resp_ids) or bool(resp_text)
+    rec = {'id': f'{role}_{line}', 'role': role, 'question': question, 'images': images,
+           'system': system, 'source': str(source), 'source_line': line, 'source_split': 'expert_training',
+           'reference_answer_consumed': used_resp}
+    if resp_ids:
+        rec['supervised_response_token_ids'] = resp_ids
+        rec['used_response'] = True
+    elif resp_text is not None:
+        rec['response'] = resp_text
+        rec['used_response'] = True
+    return rec
 
 
 def role_seed(seed, role, position, mode='role_hash'):
@@ -49,7 +69,7 @@ def role_seed(seed, role, position, mode='role_hash'):
     return int.from_bytes(hashlib.sha256(f'{seed}:{role}'.encode()).digest()[:4], 'big')
 
 
-def sample_source(path, role, quota, seed, *, require_unique_images=False, legacy=False):
+def sample_source(path, role, quota, seed, *, require_unique_images=False, legacy=False, consume_response=False):
     path = Path(path).resolve(strict=True)
     rng = random.Random(seed)
     pool, eligible, rejected = [], 0, Counter()
@@ -64,7 +84,7 @@ def sample_source(path, role, quota, seed, *, require_unique_images=False, legac
             start = offset
             offset += len(raw)
             try:
-                input_record(json.loads(raw), role, path, lineno)
+                input_record(json.loads(raw), role, path, lineno, consume_response=consume_response)
             except (ValueError, TypeError, AttributeError):
                 rejected['schema_not_supported'] += 1
                 continue
@@ -78,7 +98,8 @@ def sample_source(path, role, quota, seed, *, require_unique_images=False, legac
                 if chosen < capacity:
                     pool[chosen] = (lineno, start)
         rng.shuffle(pool)
-        selected = _select_rows(stream, pool, path, role, quota, require_unique_images, rejected)
+        selected = _select_rows(stream, pool, path, role, quota, require_unique_images, rejected,
+                                consume_response=consume_response)
     after = path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise ValueError('training source changed during full scan')
@@ -91,16 +112,17 @@ def sample_source(path, role, quota, seed, *, require_unique_images=False, legac
             'sampling': ('full_stream_reservoir_then_random_order_image_validation' if legacy
                          else 'shuffled_eligible_offsets_then_image_validation'),
             'require_unique_images': require_unique_images,
-            'references_used': False, 'split': 'expert_training_not_independent_test'}
+            'references_used': any(bool(r.get('reference_answer_consumed')) for r in selected),
+            'split': 'expert_training_not_independent_test'}
     event('training_sample_frozen', role=role, count=len(selected), eligible=eligible)
     return selected, info
 
 
-def _select_rows(stream, pool, path, role, quota, require_unique_images, rejected):
+def _select_rows(stream, pool, path, role, quota, require_unique_images, rejected, *, consume_response=False):
     selected, used_images, used_text = [], set(), set()
     for lineno, start in pool:
         stream.seek(start)
-        row = input_record(json.loads(stream.readline()), role, path, lineno)
+        row = input_record(json.loads(stream.readline()), role, path, lineno, consume_response=consume_response)
         identities = {}
         try:
             for name in row['images']:
@@ -141,7 +163,10 @@ def check_images(rows):
 
 def encode(processor, row, settings, *, require_image_grid_thw=True):
     from PIL import Image
+    import torch
     question = row['question']
+    resp_ids = list(row.get('supervised_response_token_ids') or [])
+    resp_text = row.get('response') if not resp_ids else None
     is_text_only_tok = (getattr(processor, 'image_processor', None) is None
                         and not hasattr(processor, 'tokenizer'))
     if is_text_only_tok:
@@ -157,6 +182,8 @@ def encode(processor, row, settings, *, require_image_grid_thw=True):
         except TypeError:
             text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         encoded = processor([text], return_tensors='pt')
+        if not resp_ids and isinstance(resp_text, str) and resp_text.strip():
+            resp_ids = list(processor.encode(resp_text, add_special_tokens=False))
     else:
         if '<image>' in question:
             parts = question.split('<image>')
@@ -196,6 +223,12 @@ def encode(processor, row, settings, *, require_image_grid_thw=True):
         finally:
             for image in images:
                 image.close()
+        if not resp_ids and isinstance(resp_text, str) and resp_text.strip():
+            tok = getattr(processor, 'tokenizer', processor)
+            resp_ids = list(tok.encode(resp_text, add_special_tokens=False))
+    if resp_ids:
+        ext = torch.tensor([resp_ids], dtype=encoded['input_ids'].dtype)
+        encoded = append_tokens(dict(encoded), ext)
     if encoded['input_ids'].shape[1] > settings['max_input_tokens']:
         raise ValueError('input exceeds frozen cap; no silent question/image truncation: ' + row['id'])
     if row['images'] and ('pixel_values' not in encoded or (require_image_grid_thw and 'image_grid_thw' not in encoded)):
