@@ -105,6 +105,74 @@ def compute_matrix_invariant_weights(
 
 
 @torch.no_grad()
+def compute_ortho_stage1(
+    deltas: torch.Tensor,
+    pi_inv: torch.Tensor,
+    *,
+    ortho_ridge: float = 0.25,
+) -> torch.Tensor:
+    """Zero-Gram pollution-proof closed-form weight-space orthogonal Stage-1 delta.
+
+    Reuses the unit-trace normalized right-Gram proxy P_k = Delta_k^T Delta_k / ||Delta_k||_F^2
+    to solve:
+      min_D sum_k pi_k ||(D - Delta_k) Delta_k^T||_F^2 / ||Delta_k||_F^2 + lam ||D||_F^2
+      <=> D = (sum_k pi_k Delta_k P_k) (sum_k pi_k P_k + lam I)^{-1},
+    with lam = ortho_ridge * tr(sum_k pi_k P_k) / d_in.
+    """
+    k, d_out, d_in = deltas.shape
+    if min(d_out, d_in) < 64:
+        w_norm = pi_inv / pi_inv.sum().clamp_min(EPS)
+        return (w_norm[:, None, None] * deltas.float()).sum(dim=0)
+
+    dev = deltas.device
+    stage_cpu = dev.type == 'cuda' and d_in >= 16384
+    acc_dev = torch.device('cpu') if stage_cpu else dev
+    g_mat = torch.zeros((d_in, d_in), device=acc_dev, dtype=torch.float32)
+    r_mat = torch.zeros((d_out, d_in), device=acc_dev, dtype=torch.float32)
+    used = 0
+    for i in range(k):
+        wi = float(pi_inv[i].item())
+        if wi <= EPS:
+            continue
+        di = deltas[i].float()
+        n2 = float(di.square().sum().item())
+        if n2 <= EPS:
+            continue
+        pk = (di.T @ di).div_(n2)
+        rk = di @ pk
+        if stage_cpu:
+            g_mat.add_(pk.cpu(), alpha=wi)
+            r_mat.add_(rk.cpu(), alpha=wi)
+        else:
+            g_mat.add_(pk, alpha=wi)
+            r_mat.add_(rk, alpha=wi)
+        del pk, rk
+        used += 1
+    if used == 0:
+        return torch.zeros((d_out, d_in), device=dev, dtype=torch.float32)
+
+    mean_eig = float(g_mat.diagonal().sum().item()) / float(d_in)
+    lam = max(float(ortho_ridge) * mean_eig, 1e-8)
+    g_mat.diagonal().add_(lam)
+
+    def _solve_pd(a: torch.Tensor, b_t: torch.Tensor) -> torch.Tensor:
+        l_chol, info = torch.linalg.cholesky_ex(a)
+        if int(info.item()) == 0:
+            return torch.cholesky_solve(b_t, l_chol).T
+        return torch.linalg.solve(a, b_t).T
+
+    try:
+        d_out_mat = _solve_pd(g_mat, r_mat.T)
+    except RuntimeError:
+        if g_mat.device.type != 'cpu':
+            d_out_mat = _solve_pd(g_mat.cpu(), r_mat.cpu().T)
+        else:
+            raise
+    del g_mat, r_mat
+    return d_out_mat.to(device=dev)
+
+
+@torch.no_grad()
 def extract_expert_input_subspace(
     deltas: torch.Tensor,
     pi_inv: torch.Tensor,
@@ -679,26 +747,28 @@ def transport_one_block(
     device: torch.device,
     use_scalar: bool = True,
     use_channel: bool = True,
-    lora_rank: int = 8,
+    lora_rank: int = 0,
     adapt_norms: bool = True,
     steps: int = 45,
-    lr: float = 5e-3,
+    lr: float = 1.5e-2,
     scalar_lr_mult: float = 0.20,
     batch_per_dom: int = 4,
     mid_weight: float = 0.50,
-    rho_gen: float = 0.35,
+    rho_gen: float = 1.0,
     eta_traj: float = 0.0,
     eta_gen: float = 0.0,
     loss_mode: str = 'proj_decoupled',
-    gamma_orth: float = 1.0,
+    gamma_orth: float = 0.80,
     auto_pd_gen_scale: bool = True,
     basis_mode: str = 'uncentered',
     basis_norm_cap: float = 6.0,
-    trust_mu: float = 5e-4,
+    trust_mu: float = 5e-3,
     use_struct_gate: bool = True,
     use_dedup: bool = True,
     init_energy_beta: float = 0.0,
     init_trust_cap: float = 0.0,
+    stage1_init: str = 'ortho_wudi',
+    ortho_ridge: float = 0.25,
     offload_targets_cpu: bool = False,
     seed: int = 42,
 ) -> tuple[dict[str, torch.Tensor], dict[str, list[torch.Tensor]], list[torch.Tensor] | None, list[list[torch.Tensor]] | None, dict[str, Any]]:
@@ -807,14 +877,18 @@ def transport_one_block(
             if rd_init is not None:
                 w_init = rd_init(full_key).to(device=device, dtype=torch.float32)
             elif k_eff > EPS:
-                if float(init_energy_beta) > 0.0:
-                    pi_init, _, _, _ = compute_matrix_invariant_weights(
-                        deltas, use_struct_gate=use_struct_gate, use_dedup=use_dedup, beta_energy=float(init_energy_beta),
-                    )
+                if stage1_init == 'ortho_wudi':
+                    d_ortho = compute_ortho_stage1(deltas, pi_inv, ortho_ridge=float(ortho_ridge))
+                    w_init = _apply_init_trust_cap(w0 + d_ortho, w0)
                 else:
-                    pi_init = pi_inv
-                w_norm = pi_init / pi_init.sum().clamp_min(EPS)
-                w_init = _apply_init_trust_cap(w0 + (w_norm[:, None, None] * deltas).sum(dim=0), w0)
+                    if float(init_energy_beta) > 0.0:
+                        pi_init, _, _, _ = compute_matrix_invariant_weights(
+                            deltas, use_struct_gate=use_struct_gate, use_dedup=use_dedup, beta_energy=float(init_energy_beta),
+                        )
+                    else:
+                        pi_init = pi_inv
+                    w_norm = pi_init / pi_init.sum().clamp_min(EPS)
+                    w_init = _apply_init_trust_cap(w0 + (w_norm[:, None, None] * deltas).sum(dim=0), w0)
             else:
                 w_init = w0.clone()
 
@@ -1600,6 +1674,8 @@ def transport_one_block(
     spec_red_pct = 100.0 * (l0_spec - best_spec) / max(l0_spec, EPS)
     diag = {
         'prefix': prefix,
+        'stage1_init': stage1_init,
+        'ortho_ridge': round(float(ortho_ridge), 4),
         'k_eff': round(k_eff_block, 4),
         'pi_block': [round(float(x), 4) for x in pi_block.cpu().tolist()],
         'n_trainable': n_trainable,
@@ -1714,6 +1790,8 @@ def refine_block_smb(
             use_dedup=bool(pf_cfg['use_dedup']),
             init_energy_beta=float(pf_cfg['init_energy_beta']),
             init_trust_cap=float(pf_cfg['init_trust_cap']),
+            stage1_init=str(pf_cfg['stage1_init']),
+            ortho_ridge=float(pf_cfg['ortho_ridge']),
             offload_targets_cpu=bool(pf_cfg['offload_targets_cpu']),
             seed=seed,
         )
@@ -1747,6 +1825,7 @@ __all__ = [
     'resolve_settings',
     'validate_settings',
     'compute_matrix_invariant_weights',
+    'compute_ortho_stage1',
     'extract_expert_input_subspace',
     'infer_channel_axis',
     'FoldableSubspaceLinear',

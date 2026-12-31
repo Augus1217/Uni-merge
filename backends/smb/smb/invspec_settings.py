@@ -14,17 +14,17 @@ INVSPEC_ANCHOR_MODES = ('proportional', 'fixed')
 DEFAULT_INVSPEC: dict[str, Any] = {
     'mode': 'invspec',
     'solver': 'rdr8_f64',
-    'init_mode': 'zero',
+    'init_mode': 'mean',
     'time_horizon': 2.5,
     'alpha_center': 0.42,
     'alpha_gain': 0.75,
     'alpha_min': 0.24,
     'alpha_max': 0.62,
     'alpha_override': None,
-    'beta_energy': 0.65,
+    'beta_energy': 0.50,
     'energy_deadzone': 3.0,
-    'inv_energy_min': 0.10,
-    'inv_energy_max': 25.0,
+    'inv_energy_min': 0.25,
+    'inv_energy_max': 6.0,
     'mp_rank_hi': 0.80,
     'mp_rank_span': 0.50,
     'q_min': 0.0,
@@ -33,14 +33,14 @@ DEFAULT_INVSPEC: dict[str, Any] = {
     'use_dedup': True,
     'scale_anchor_mode': 'proportional',
     'rho_gen': 0.35,
-    'lambda_iso': 0.50,
+    'lambda_iso': 0.0,
     'tikhonov_tau': 8.0,
     'tikhonov_mode': 'quad_f64',
     'tikhonov_mix': 0.50,
     'project_proxy': True,
     'conorm': True,
     'consensus_anchor': False,
-    'max_dstar_ratio': 12.0,
+    'max_dstar_ratio': 50.0,
     'lambda_gen': 0.0,
     'general_data': None,
     'general_samples': 256,
@@ -66,7 +66,7 @@ def validate_settings(cfg: Any) -> None:
         raise ValueError(f"unsupported invspec mode: {cfg.get('mode')}")
     if cfg.get('solver', 'rdr8_f64') not in INVSPEC_SOLVERS:
         raise ValueError(f"invalid invspec.solver: {cfg.get('solver')}")
-    if cfg.get('init_mode', 'zero') not in INVSPEC_INIT_MODES:
+    if cfg.get('init_mode', 'mean') not in INVSPEC_INIT_MODES:
         raise ValueError(f"invalid invspec.init_mode: {cfg.get('init_mode')}")
     if cfg.get('scale_anchor_mode', 'proportional') not in INVSPEC_ANCHOR_MODES:
         raise ValueError(f"invalid invspec.scale_anchor_mode: {cfg.get('scale_anchor_mode')}")
@@ -106,15 +106,15 @@ def validate_settings(cfg: Any) -> None:
         raise ValueError('invspec.time_horizon must be positive')
     if cfg.get('energy_deadzone', 3.0) < 1.0 or not math.isfinite(cfg.get('energy_deadzone', 3.0)):
         raise ValueError('invspec.energy_deadzone must be finite and >= 1.0')
-    if not (0.0 < cfg.get('inv_energy_min', 0.10) <= cfg.get('inv_energy_max', 25.0)):
+    if not (0.0 < cfg.get('inv_energy_min', 0.25) <= cfg.get('inv_energy_max', 6.0)):
         raise ValueError('invspec inv_energy bounds must satisfy 0 < min <= max')
     if not (0.0 <= cfg.get('tikhonov_mix', 0.5) <= 1.0):
         raise ValueError('invspec.tikhonov_mix must be in [0, 1]')
     if cfg.get('tikhonov_tau', 8.0) < 0.0:
         raise ValueError('invspec.tikhonov_tau must be nonnegative')
-    if cfg.get('beta_energy', 0.65) < 0.0:
+    if cfg.get('beta_energy', 0.50) < 0.0:
         raise ValueError('invspec.beta_energy must be nonnegative')
-    if cfg.get('rho_gen', 0.35) < 0.0 or cfg.get('lambda_iso', 0.50) < 0.0 or cfg.get('lambda_gen', 0.0) < 0.0:
+    if cfg.get('rho_gen', 0.35) < 0.0 or cfg.get('lambda_iso', 0.0) < 0.0 or cfg.get('lambda_gen', 0.0) < 0.0:
         raise ValueError('invspec anchor weights must be nonnegative')
     if cfg.get('mp_rank_span', 0.50) <= 0.0 or not (0.0 <= cfg.get('q_min', 0.0) <= 1.0):
         raise ValueError('invalid invspec MP structural gate bounds')
@@ -128,7 +128,7 @@ def validate_settings(cfg: Any) -> None:
     if alpha_ov is not None:
         if type(alpha_ov) not in (int, float) or not math.isfinite(alpha_ov) or not (0.0 <= alpha_ov <= 1.0):
             raise ValueError('invspec.alpha_override must be in [0, 1]')
-    if cfg.get('max_dstar_ratio', 12.0) < 0.0:
+    if cfg.get('max_dstar_ratio', 50.0) < 0.0:
         raise ValueError('invspec.max_dstar_ratio must be nonnegative')
     if cfg.get('lambda_gen', 0.0) > 0.0 and not cfg.get('general_data'):
         raise ValueError('lambda_gen > 0 requires --general-data')

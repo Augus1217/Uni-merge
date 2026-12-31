@@ -50,20 +50,30 @@ class PythaFoldCLI(unittest.TestCase):
             opts = plan['settings']['pythafold']
             self.assertEqual(plan['backend'], 'smb')
             self.assertEqual(plan['request']['method'], 'pythafold')
-            self.assertEqual(plan['request']['samples_per_expert'], 24)
+            self.assertEqual(plan['request']['samples_per_expert'], 32)
+            self.assertEqual(opts['stage1_init'], 'ortho_wudi')
+            self.assertAlmostEqual(opts['ortho_ridge'], 0.25)
             self.assertEqual(opts['loss_mode'], 'proj_decoupled')
+            self.assertAlmostEqual(opts['lr'], 1.5e-2)
             self.assertAlmostEqual(opts['scalar_lr_mult'], 0.20)
-            self.assertAlmostEqual(opts['rho_gen'], 0.35)
+            self.assertAlmostEqual(opts['rho_gen'], 1.0)
+            self.assertAlmostEqual(opts['gamma_orth'], 0.80)
+            self.assertAlmostEqual(opts['trust_mu'], 5e-3)
+            self.assertEqual(opts['lora_rank'], 0)
+            self.assertEqual(opts['general_samples'], 64)
             self.assertAlmostEqual(opts['basis_norm_cap'], 6.0)
             dry = self.invoke(
                 alias, '--parameter-scope', 'qwen4-moe', '--general-data', str(self.data),
-                '--general-samples', '72', '--pythafold-steps', '30', '--pythafold-adapt-norms', '1',
+                '--general-samples', '64', '--pythafold-steps', '30', '--pythafold-adapt-norms', '1',
+                '--pythafold-stage1-init', 'ortho_wudi', '--pythafold-ortho-ridge', '0.50',
                 launcher=True,
             )
             self.assertEqual(dry['baseline'], 'pythafold')
-            self.assertEqual(dry['general_samples'], 72)
+            self.assertEqual(dry['general_samples'], 64)
             self.assertEqual(dry['pythafold_steps'], 30)
             self.assertEqual(dry['pythafold_adapt_norms'], True)
+            self.assertEqual(dry['pythafold_stage1_init'], 'ortho_wudi')
+            self.assertAlmostEqual(dry['pythafold_ortho_ridge'], 0.50)
 
         # Verify MoE router (mlp.gate.weight) is unlocked for pythafold while frozen for calibflow/invspec
         for moe_preset, router_key in (
@@ -80,6 +90,7 @@ class PythaFoldCLI(unittest.TestCase):
     def test_guards(self):
         for bad in (
             ['--lambda-gen', '1.0'],
+            ['--pythafold-ortho-ridge', '0'],
             ['--pythafold-basis-norm-cap', '0.5'],
             ['--pythafold-lr', '0'],
             ['--invspec-solver', 'rdr8_f64'],
@@ -245,6 +256,37 @@ class PythaFoldMathContracts(unittest.TestCase):
             / folded_clean[f'{prefix}.mlp.gate.weight'].norm().clamp_min(1e-8)
         )
         self.assertLess(rel_router, 1e-4)
+
+    def test_compute_ortho_stage1_nullspace_and_pollution_invariance(self):
+        import torch
+        from smb.pythafold import compute_matrix_invariant_weights, compute_ortho_stage1
+
+        torch.manual_seed(7)
+        d_out, d_in = 64, 96
+        # Build two clean low-rank experts whose row spaces live inside span(V[:, :12])
+        q_orth, _ = torch.linalg.qr(torch.randn(d_in, d_in))
+        v_active = q_orth[:, :12]     # (96, 12)
+        v_null = q_orth[:, 12:]       # (96, 84) common right null-space of all clean experts
+
+        d1 = (torch.randn(d_out, 6) @ torch.randn(6, 12)) @ v_active.T * 0.08
+        d2 = (torch.randn(d_out, 6) @ torch.randn(6, 12)) @ v_active.T * 0.005  # 16x smaller energy
+        d_noise = torch.randn(d_out, d_in) * 0.05
+
+        clean = torch.stack([d1, d2], dim=0)
+        pi_c, _, _, _ = compute_matrix_invariant_weights(clean, use_struct_gate=True, use_dedup=True)
+        d_ortho_clean = compute_ortho_stage1(clean, pi_c, ortho_ridge=0.25)
+
+        # 1. Exact null-space preservation: D_ortho x == 0 for all x in cap_k ker(Delta_k)
+        leak = float((d_ortho_clean @ v_null).norm() / d_ortho_clean.norm().clamp_min(1e-8))
+        self.assertLess(leak, 5e-5)
+
+        # 2. Clone + isotropic Gaussian noise invariance
+        polluted = torch.stack([d1, d2, d1.clone(), d_noise], dim=0)
+        pi_p, _, _, _ = compute_matrix_invariant_weights(polluted, use_struct_gate=True, use_dedup=True)
+        self.assertEqual(float(pi_p[3].item()), 0.0)
+        d_ortho_poll = compute_ortho_stage1(polluted, pi_p, ortho_ridge=0.25)
+        rel_diff = float((d_ortho_poll - d_ortho_clean).norm() / d_ortho_clean.norm().clamp_min(1e-8))
+        self.assertLess(rel_diff, 1e-5)
 
 
 if __name__ == '__main__':

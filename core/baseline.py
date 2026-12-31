@@ -54,6 +54,7 @@ PYTHAFOLD_BOOL_FLAGS = frozenset({
     'pythafold_offload_targets_cpu',
 })
 PYTHAFOLD_ONLY_FLAGS = (
+    'pythafold_stage1_init', 'pythafold_ortho_ridge',
     'pythafold_loss_mode', 'pythafold_basis_mode', 'pythafold_steps', 'pythafold_vis_steps',
     'pythafold_lr', 'pythafold_scalar_lr_mult', 'pythafold_batch_per_dom', 'pythafold_lora_rank',
     'pythafold_use_scalar', 'pythafold_use_channel', 'pythafold_adapt_norms', 'pythafold_mid_weight',
@@ -74,7 +75,7 @@ ALIASES = {
 SAMPLES = {
     'regmean': 256, 'esm': 32, 'regmean-plusplus': 256, 'modulefit': 256,
     'cads-flow': 256, 'cads-flow-irls': 256, 'calibflow': 256,
-    'invspec': 256, 'pythafold': 24, 'expert-merging-plus': 10,
+    'invspec': 256, 'pythafold': 32, 'expert-merging-plus': 10,
 }
 VISUAL_POLICIES = ('exclude_text_only', 'include_all', 'freeze_base', 'weight_only', 'freeze_vision')
 VISUAL_POLICY_CANON = {'exclude_text_only': 'exclude_text_only', 'include_all': 'include_all', 'weight_only': 'include_all', 'freeze_base': 'freeze_base', 'freeze_vision': 'freeze_base'}
@@ -790,6 +791,8 @@ def add_calibration_options(parser):
     parser.add_argument('--invspec-use-dedup', type=int, choices=(0, 1))
     parser.add_argument('--invspec-max-dstar-ratio', type=float)
     # PythaFold options (Zero-Gram Foldable Pythagorean Block Transport)
+    parser.add_argument('--pythafold-stage1-init', choices=('ortho_wudi', 'mean'))
+    parser.add_argument('--pythafold-ortho-ridge', type=float)
     parser.add_argument('--pythafold-loss-mode', choices=('proj_decoupled', 'mse'))
     parser.add_argument('--pythafold-basis-mode', choices=('uncentered', 'centered'))
     parser.add_argument('--pythafold-steps', type=int)

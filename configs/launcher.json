@@ -10,7 +10,7 @@
     "cads-flow-irls": 256,
     "calibflow": 256,
     "invspec": 256,
-    "pythafold": 24
+    "pythafold": 32
   },
   "pools": {},
   "method_pools": {}

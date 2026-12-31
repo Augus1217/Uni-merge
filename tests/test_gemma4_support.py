@@ -291,6 +291,33 @@ class Gemma4SupportTests(unittest.TestCase):
         self.assertEqual(tuple(kw1["position_embeddings"][0].shape), (1, 4, 16))
         self.assertIn("gemma4_text", adapter.GEMMA4_MODEL_TYPES)
 
+    def test_gemma4_capture_accepts_positional_per_layer_input(self):
+        """Transformers 5.5.4 Gemma4TextModel calls decoder_layer(hidden_states, per_layer_input, ...)."""
+        class _TwoArgLayer(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.proj = nn.Linear(8, 8, bias=False)
+
+            def forward(self, hidden_states, per_layer_input=None, shared_kv_states=None, **kw):
+                return hidden_states
+
+        class _Outer(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.layer = _TwoArgLayer()
+
+            def forward(self, input_ids=None, **kw):
+                h = torch.ones(1, 3, 8, dtype=torch.bfloat16)
+                return self.layer(h, None, shared_kv_states={}, position_ids=torch.arange(3).unsqueeze(0))
+
+        wrapper = nn.Module()
+        wrapper.model = _Outer()
+        captured = adapter.capture(wrapper, "model.layer", {"input_ids": torch.tensor([[1, 2, 3]])})
+        self.assertEqual(tuple(captured["h"].shape), (1, 3, 8))
+        self.assertIn("per_layer_input", captured["kw"])
+        self.assertIsNone(captured["kw"]["per_layer_input"])
+        self.assertEqual(captured["kw"]["shared_kv_states"], {})
+
     def test_gemma4_encode_and_validate_without_image_grid_thw(self):
         from PIL import Image
 

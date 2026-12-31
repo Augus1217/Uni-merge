@@ -500,10 +500,16 @@ def capture(model, block_name, inputs):
     result = {}
     def before(module,args,kwargs):
         if result: raise ValueError('target block executed twice')
-        if len(args)!=1: raise ValueError('unexpected block positional arguments')
-        if kwargs.get('past_key_values') is not None or kwargs.get('cache') is not None:
+        if len(args)<1: raise ValueError('unexpected block positional arguments')
+        kw_in = dict(kwargs)
+        if len(args)>1:
+            pnames = [n for n in inspect.signature(module.forward).parameters if n!='self']
+            for idx, val in enumerate(args[1:], start=1):
+                if idx < len(pnames): kw_in.setdefault(pnames[idx], val)
+                else: raise ValueError('unexpected block positional arguments')
+        if kw_in.get('past_key_values') is not None or kw_in.get('cache') is not None:
             raise ValueError('KV state is not permitted')
-        result.update({'h':tree_to(args[0],'cpu'), 'kw':tree_to(kwargs,'cpu')})
+        result.update({'h':tree_to(args[0],'cpu'), 'kw':tree_to(kw_in,'cpu')})
         raise Captured()
     dev = compute_device(model)
     with prefix_offload_hooks(model):

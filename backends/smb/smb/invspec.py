@@ -73,9 +73,9 @@ class InvSpecConfig:
     alpha_max: float = 0.62
     alpha_override: float | None = None
     t_s: float = 2.5
-    beta_energy: float = 0.65
-    inv_energy_min: float = 0.10
-    inv_energy_max: float = 25.0
+    beta_energy: float = 0.50
+    inv_energy_min: float = 0.25
+    inv_energy_max: float = 6.0
     energy_deadzone: float = 3.0
     mp_rank_hi: float = 0.80
     mp_rank_span: float = 0.50
@@ -83,18 +83,18 @@ class InvSpecConfig:
     dedup_power: float = 4.0
     scale_anchor_mode: str = 'proportional'
     rho_gen: float = 0.35
-    lambda_iso: float = 0.50
+    lambda_iso: float = 0.0
     use_dedup: bool = True
     use_struct_gate: bool = True
     solver: str = 'rdr8_f64'
-    init_mode: str = 'zero'
+    init_mode: str = 'mean'
     tikhonov_tau: float = 8.0
     tikhonov_mode: str = 'quad_f64'
     tikhonov_mix: float = 0.50
     project_proxy: bool = True
     conorm: bool = True
     consensus_anchor: bool = False
-    max_dstar_ratio: float = 12.0
+    max_dstar_ratio: float = 50.0
 
     @classmethod
     def from_dict(cls, cfg: dict[str, Any]) -> 'InvSpecConfig':
@@ -105,9 +105,9 @@ class InvSpecConfig:
             alpha_max=float(cfg.get('alpha_max', 0.62)),
             alpha_override=None if cfg.get('alpha_override') is None else float(cfg['alpha_override']),
             t_s=float(cfg.get('time_horizon', 2.5)),
-            beta_energy=float(cfg.get('beta_energy', 0.65)),
-            inv_energy_min=float(cfg.get('inv_energy_min', 0.10)),
-            inv_energy_max=float(cfg.get('inv_energy_max', 25.0)),
+            beta_energy=float(cfg.get('beta_energy', 0.50)),
+            inv_energy_min=float(cfg.get('inv_energy_min', 0.25)),
+            inv_energy_max=float(cfg.get('inv_energy_max', 6.0)),
             energy_deadzone=float(cfg.get('energy_deadzone', 3.0)),
             mp_rank_hi=float(cfg.get('mp_rank_hi', 0.80)),
             mp_rank_span=float(cfg.get('mp_rank_span', 0.50)),
@@ -115,18 +115,18 @@ class InvSpecConfig:
             dedup_power=float(cfg.get('dedup_power', 4.0)),
             scale_anchor_mode=str(cfg.get('scale_anchor_mode', 'proportional')),
             rho_gen=float(cfg.get('rho_gen', 0.35)),
-            lambda_iso=float(cfg.get('lambda_iso', 0.50)),
+            lambda_iso=float(cfg.get('lambda_iso', 0.0)),
             use_dedup=bool(cfg.get('use_dedup', True)),
             use_struct_gate=bool(cfg.get('use_struct_gate', True)),
             solver=str(cfg.get('solver', 'rdr8_f64')),
-            init_mode=str(cfg.get('init_mode', 'zero')),
+            init_mode=str(cfg.get('init_mode', 'mean')),
             tikhonov_tau=float(cfg.get('tikhonov_tau', 8.0)),
             tikhonov_mode=str(cfg.get('tikhonov_mode', 'quad_f64')),
             tikhonov_mix=float(cfg.get('tikhonov_mix', 0.50)),
             project_proxy=bool(cfg.get('project_proxy', True)),
             conorm=bool(cfg.get('conorm', True)),
             consensus_anchor=bool(cfg.get('consensus_anchor', False)),
-            max_dstar_ratio=float(cfg.get('max_dstar_ratio', 12.0)),
+            max_dstar_ratio=float(cfg.get('max_dstar_ratio', 50.0)),
         )
 
 
