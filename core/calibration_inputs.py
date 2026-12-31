@@ -1,4 +1,4 @@
-"""Read the answer-free prompt used by the merge calibration backends."""
+"""Read prompts (and optional specialist responses) used by the merge calibration backends."""
 
 
 def first_prompt(row):
@@ -30,3 +30,24 @@ def first_prompt(row):
     if system is not None and not isinstance(system, str):
         raise ValueError("Invalid system prompt")
     return system, question
+
+
+def optional_assistant_response(row):
+    """Extract optional explicit specialist response text when response calibration is enabled."""
+    if not isinstance(row, dict):
+        raise ValueError("Expected a calibration record")
+    if "messages" in row:
+        turns = row["messages"]
+        if isinstance(turns, list):
+            idx = 1 if (turns and isinstance(turns[0], dict) and turns[0].get("role") == "system") else 0
+            if len(turns) > idx + 1 and isinstance(turns[idx + 1], dict) and turns[idx + 1].get("role") == "assistant":
+                val = turns[idx + 1].get("content")
+                if isinstance(val, str) and val.strip():
+                    return val
+        return None
+    val = row.get("response")
+    if isinstance(val, list) and len(val) == 1:
+        val = val[0]
+    if isinstance(val, str) and val.strip():
+        return val
+    return None

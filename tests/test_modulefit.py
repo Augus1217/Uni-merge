@@ -214,24 +214,119 @@ class ModuleFitUnitTests(unittest.TestCase):
         ids = torch.tensor([1, 60, 60, 60, 60, 10, 11, 2])
         specials = torch.tensor([1, 2, 61, 62])
         w, counts = modulefit.group_weights(ids, 60, specials)
-        self.assertEqual(counts.tolist(), [4, 2, 2])
+        self.assertEqual(counts.tolist(), [4, 4])
         self.assertAlmostEqual(float(w.sum().item()), 1.0, places=6)
-        self.assertAlmostEqual(float(w[1:5].sum().item()), 1.0 / 3.0, places=6)
-        self.assertAlmostEqual(float(w[5:7].sum().item()), 1.0 / 3.0, places=6)
-        self.assertAlmostEqual(float((w[0] + w[7]).item()), 1.0 / 3.0, places=6)
+        self.assertAlmostEqual(float(w[1:5].sum().item()), 0.5, places=6)
+        self.assertAlmostEqual(float((w[0] + w[5] + w[6] + w[7]).item()), 0.5, places=6)
 
         ids_txt = torch.tensor([1, 10, 11, 12, 2])
         w_txt, c_txt = modulefit.group_weights(ids_txt, 60, specials)
-        self.assertEqual(c_txt.tolist(), [0, 3, 2])
-        self.assertAlmostEqual(float(w_txt[1:4].sum().item()), 0.5, places=6)
-        self.assertAlmostEqual(float((w_txt[0] + w_txt[4]).item()), 0.5, places=6)
+        self.assertEqual(c_txt.tolist(), [0, 5])
+        torch.testing.assert_close(w_txt, torch.full((5,), 0.2))
 
         target_3d = torch.tensor([[[2.0, 2.0], [1.0, 3.0], [4.0, 0.0], [1.0, 1.0], [2.0, 0.0]]])
+        # Expert expectation energy over s0 (mean-square energies = [4, 5, 8, 1, 2], uniform w_txt=0.2 -> E_0 = 4.0)
+        tok_meta = {'s0': {'weights': w_txt, 'counts': c_txt, 'length': 5}}
+        energies = modulefit.compute_expert_expectation_energies(
+            [{'id': 's0', 'role': 'ocr'}], {'s0': target_3d}, 'language', tok_meta, {'ocr': 0}, 1,
+            block_name='b0', stage_name='block',
+        )
+        self.assertAlmostEqual(energies[0], 4.0, places=6)
+        exp_rel = modulefit.expert_relative_weights(w_txt, energies[0])
+        torch.testing.assert_close(exp_rel, w_txt / 4.0)
+
         rel_w, lo, hi = modulefit.relative_weights(target_3d, w_txt, block_name='b0', role='ocr', sample_id='s0')
         self.assertEqual((lo, hi), (1.0, 8.0))
         torch.testing.assert_close(rel_w, w_txt / torch.tensor([4.0, 5.0, 8.0, 1.0, 2.0]))
         rel_w2d, _, _ = modulefit.relative_weights(target_3d.squeeze(0), w_txt, block_name='b0', role='ocr', sample_id='s0')
         torch.testing.assert_close(rel_w2d, rel_w)
+
+    def test_gemma4_4norm_packed_fast_block_matches_eager(self):
+        torch.manual_seed(2027)
+
+        class _G4RMS(torch.nn.Module):
+            def __init__(self, d):
+                super().__init__()
+                self.weight = torch.nn.Parameter(torch.ones(d) * 1.1)
+
+            def forward(self, x):
+                return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6) * self.weight
+
+        class _G4Attn(torch.nn.Module):
+            def __init__(self, d):
+                super().__init__()
+                self.q_proj = torch.nn.Linear(d, d, bias=False)
+                self.o_proj = torch.nn.Linear(d, d, bias=False)
+
+            def forward(self, hidden_states, **kw):
+                return self.o_proj(torch.tanh(self.q_proj(hidden_states))), None
+
+        class _G4MLP(torch.nn.Module):
+            def __init__(self, d):
+                super().__init__()
+                self.up_proj = torch.nn.Linear(d, 2 * d, bias=False)
+                self.down_proj = torch.nn.Linear(2 * d, d, bias=False)
+
+            def forward(self, x):
+                return self.down_proj(torch.nn.functional.gelu(self.up_proj(x)))
+
+        class _G4Block(torch.nn.Module):
+            def __init__(self, d=16):
+                super().__init__()
+                self.input_layernorm = _G4RMS(d)
+                self.self_attn = _G4Attn(d)
+                self.post_attention_layernorm = _G4RMS(d)
+                self.pre_feedforward_layernorm = _G4RMS(d)
+                self.mlp = _G4MLP(d)
+                self.post_feedforward_layernorm = _G4RMS(d)
+                self.register_buffer('layer_scalar', torch.tensor([0.85]))
+
+            def forward(self, hidden_states, **kw):
+                h = hidden_states + self.post_attention_layernorm(self.self_attn(hidden_states=self.input_layernorm(hidden_states), **kw)[0])
+                h = h + self.post_feedforward_layernorm(self.mlp(self.pre_feedforward_layernorm(h)))
+                return h * self.layer_scalar
+
+        blk = _G4Block(16).eval()
+        bpath = 'model.language_model.layers.0'
+        sel_keys = {f'{bpath}.{k}' for k, p in blk.named_parameters() if p.ndim == 2}
+        p_list = [p for _, p in blk.named_parameters() if p.ndim == 2]
+        p_tuple = tuple(p_list)
+        for p in p_list:
+            p.requires_grad_(True)
+
+        items = []
+        ref_totals = torch.zeros(2, dtype=torch.float64)
+        ref_grads = [torch.zeros_like(p, dtype=torch.float32) for p in p_list]
+        scales = [0.5, 0.5]
+        for idx, L in enumerate((5, 7)):
+            x = torch.randn(1, L, 16)
+            y = torch.randn(1, L, 16)
+            w = torch.full((L,), 1.0 / L)
+            kw = {'position_ids': torch.arange(L).unsqueeze(0), 'position_embeddings': (torch.ones(1, L, 16), torch.zeros(1, L, 16))}
+            out_r = blk(x, **kw)
+            err_r = (out_r.float() - y.float()).square().mean(dim=-1).reshape(-1) @ w
+            ref_totals[idx] += err_r.detach().double()
+            for rg, g in zip(ref_grads, torch.autograd.grad(err_r * scales[idx], p_tuple)):
+                rg.add_(g.float())
+            items.append({'expert': idx, 'x': x, 'kw': kw, 'y': y, 'w': w})
+
+        groups, fb_mode = modulefit.build_packed_sequence_groups(
+            blk, items, scales, stage_name='block', submodule_path=bpath,
+            selected_keys=sel_keys, device='cpu', pack_target_tokens=32, pack_max_seqs=4,
+        )
+        self.assertEqual(fb_mode, 'gemma4_language_block')
+        grad_flat = torch.zeros((sum(p.numel() for p in p_list),), dtype=torch.float32)
+        grad_views, off = [], 0
+        for p in p_list:
+            grad_views.append(grad_flat.narrow(0, off, p.numel()).view_as(p))
+            off += p.numel()
+        fast_totals = modulefit.eval_packed_or_ffn_shard(
+            blk, p_tuple, grad_flat, grad_views, groups, scales, 2,
+            sequence_mode=True, fast_block_mode=fb_mode, token_chunk=65536, train=True, device='cpu',
+        )
+        torch.testing.assert_close(fast_totals, ref_totals, rtol=1e-5, atol=1e-6)
+        for fg, rg in zip(grad_views, ref_grads):
+            torch.testing.assert_close(fg, rg, rtol=1e-5, atol=1e-6)
 
     def test_catbal_regmeanpp_closed_form_kkt_and_dead_dims(self):
         torch.manual_seed(1234)

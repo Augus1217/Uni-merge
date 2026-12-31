@@ -249,7 +249,7 @@
 | SMB | `regmean` | — | 256 | 基于激活 Gram 矩阵的闭式线性回归融合。 |
 | SMB | `esm` | — | 32 | 基于激活位移的本质子空间融合（ESM）。 |
 | SMB | `regmean-plusplus` | `regmean++` | 256 | 使用已融合前缀的逐块顺序回归（RegMean++）。 |
-| SMB | **`modulefit`** | `module-fit` | 256 | 线性层、注意力、FFN 与整块分层拟合（FP64 求解）。 [论文](#research-benchmark) |
+| SMB | **`modulefit`** | `module-fit` | 256 | 两类均衡（`image : non-image`）+ 专家期望能量归一化的线性层、注意力、FFN 与整块分层拟合（支持 `--use-response`）。 [论文](#research-benchmark) |
 | SMB | **`cads-flow`** | `cads`, `cads-step1` | 16–256（默认 256） | 单轮冲突感知双子空间谱流（仅需专家校准数据）。 [论文](#research-benchmark) |
 | SMB | **`cads-flow-irls`** | `cads-irls` | 16–256（默认 256） | 带功能残差重加权的两轮谱流变体。 |
 | SMB | **`calibflow`** | `cads-flow-v2` | 16–256（默认 256） | 通用锚点正则化（`λ_gen`）+ 冻结基座载体 + 两轮平滑 `smooth_tanh` IRLS。 [论文](#research-benchmark) |
@@ -265,7 +265,7 @@
 | :--- | :--- | :--- | :--- |
 | **9B–12B+ 稠密 / 混合多模态** | **`InvSpec`** | `--baseline invspec --lambda-gen 1.0 --general-data ...` | 25 榜 Qwen3.5-9B（`98.10%`）与 Gemma-4-12B-IT（`98.93%`）帕累托第 1，提速 `23–35×`，对抗污染中位权重漂移仅 `0.0002%`。 |
 | **256E+ 稀疏 MoE / 零 Gram 存储预算** | **`PythaFold`** | `--baseline pythafold --parameter-scope qwen4-moe --general-data ... --general-samples 72` | **`0 GB` Gram**（省 `>360 GB`），原生解锁 `40/40` 层 Top-8 路由（35B MoE 8 榜均值超冻结路由 `CalibFlow` `+3.27`），跨范式 4B 13 榜总第 1（`67.44%`）。 |
-| **0.8B–2B 稠密高密度池（`K ≥ 12`）** | **`ModuleFit`** | `--baseline modulefit` | 线性 → 注意力 → FFN → 整块分层拟合，彻底避免小模型高密度坍塌（`K=16`）。 |
+| **0.8B–2B 稠密高密度池（`K ≥ 12`）** | **`ModuleFit`** | `--baseline modulefit [--use-response]` | 两类均衡 + 专家期望能量归一化的线性 → 注意力 → FFN → 整块分层拟合，彻底避免小模型高密度坍塌（`K=16`）。 |
 | **27B–31B 异构社区稠密池** | **`TR-CalibFlow`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.35 --lambda-gen 1.0` | 驯服社区异构专家间高达 `185×` 的更新能量跨度，兼顾高吸收与通用稳定性。 |
 | **35B–125B+ 稀疏 MoE（Gram 锚定线）** | **`TR-CalibFlow-MoE`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.025 --lambda-gen 1.0 --calibflow-moe-lambda-ratio 1.0` | 叠加 3D 未路由切片保护（`α_{k,e}=0`）与 MoE 层同步安全锚点，配合手工信赖域截断稳锁基线。 |
 

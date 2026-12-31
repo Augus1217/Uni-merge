@@ -20,6 +20,29 @@ class DataSafety(unittest.TestCase):
         row=input_record(raw,'perception','/training.jsonl',7)
         self.assertFalse(row['reference_answer_consumed']); self.assertNotIn('target',row)
 
+    def test_optional_response_calibration_when_enabled_or_pretokenized(self):
+        raw_tok = {
+            'question': '<image>Describe',
+            'images': ['/image.png'],
+            'supervised_response_token_ids': [101, 202, 303],
+        }
+        r_tok = input_record(raw_tok, 'vqa', '/resp.jsonl', 1)
+        self.assertTrue(r_tok['reference_answer_consumed'])
+        self.assertTrue(r_tok['used_response'])
+        self.assertEqual(r_tok['supervised_response_token_ids'], [101, 202, 303])
+
+        raw_txt = {
+            'messages': [
+                {'role': 'user', 'content': '<image>Describe'},
+                {'role': 'assistant', 'content': 'A red bus.'},
+            ],
+            'images': ['/image.png'],
+        }
+        self.assertFalse(input_record(raw_txt, 'vqa', '/resp.jsonl', 2, consume_response=False)['reference_answer_consumed'])
+        r_opt = input_record(raw_txt, 'vqa', '/resp.jsonl', 2, consume_response=True)
+        self.assertTrue(r_opt['reference_answer_consumed'])
+        self.assertEqual(r_opt['response'], 'A red bus.')
+
     def test_ocr_instruction_preserved_without_answer(self):
         raw={'messages':[{'role':'user','content':'<image>识别图中的文字，把思考过程放在<analyze></analyze>中，把识别的到文字放在<answer></answer>中。'},
                          {'role':'assistant','content':'private answer must not enter'}],'images':['/a.png']}

@@ -9,8 +9,8 @@ CONFIG=ROOT/'configs/launcher.json'
 
 def calibration_option(key):
     return (
-        key.startswith(('cads_', 'invspec_', 'pythafold_'))
-        or key in (*baseline.CALIBFLOW_FLAGS, 'visual_policy', 'sample_seed_mode')
+        key.startswith(('cads_', 'invspec_', 'pythafold_', 'modulefit_'))
+        or key in (*baseline.CALIBFLOW_FLAGS, 'visual_policy', 'sample_seed_mode', 'use_response')
     )
 
 def digest(p):
@@ -84,8 +84,11 @@ def command(args,experts,sources,output):
     for source in sources:cmd+=['--data',source['expert']+'='+source['path']]
     for key, value in vars(args).items():
         if calibration_option(key) and value is not None:
-            formatted = str(int(value)) if isinstance(value, bool) else str(value)
-            cmd += ['--'+key.replace('_','-'), formatted]
+            if isinstance(value, bool):
+                if value:
+                    cmd += ['--'+key.replace('_','-')]
+            else:
+                cmd += ['--'+key.replace('_','-'), str(value)]
     if sources:cmd+=['--samples-per-expert',str(sources[0]['samples'])]
     return cmd
 

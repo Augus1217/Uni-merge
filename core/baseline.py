@@ -179,6 +179,16 @@ def request(args):
         if seed_mode not in ('role_hash', 'position', 'legacy'):
             raise ValueError('invalid sample seed mode')
         options['sample_seed_mode'] = seed_mode
+        if getattr(args, 'use_response', False):
+            options['use_response'] = True
+    elif getattr(args, 'use_response', False):
+        raise ValueError('--use-response requires an SMB activation-calibrated method')
+    for mf_opt in ('modulefit_lr', 'modulefit_block_lr', 'modulefit_steps'):
+        mf_val = getattr(args, mf_opt, None)
+        if mf_val is not None:
+            if method != 'modulefit':
+                raise ValueError(f'--{mf_opt.replace("_", "-")} requires modulefit')
+            options[mf_opt] = mf_val
     vp = getattr(args, 'visual_policy', None)
     cvp = getattr(args, 'cads_visual_policy', None)
     if vp is not None and cvp is not None and VISUAL_POLICY_CANON[vp] != VISUAL_POLICY_CANON[cvp]:
@@ -370,15 +380,17 @@ def config_for(req):
     if req['method'] in ('esm', 'regmean-plusplus', 'modulefit', *SPECTRAL_FLOW_METHODS, 'pythafold'):
         cfg['sample_seed_mode'] = req.get('sample_seed_mode', 'role_hash')
         cfg['parameter_scope_name'] = req.get('parameter_scope_name', 'with-vision')
+        if req.get('use_response'):
+            cfg['settings']['input_mode'] = 'image_question_with_response'
     if 'visual_policy' in req and req['visual_policy'] is not None:
         cfg['visual_policy'] = req['visual_policy']
     if req['method'] == 'modulefit':
         pol = cfg['parameter_scope_policy']
         stages = list(pol.get('modulefit_stages', ['linear', 'attention', 'ffn', 'block']))
         cfg['settings']['modulefit'] = {
-            'steps': int(pol.get('modulefit_steps', 100)),
-            'lr': float(pol.get('modulefit_lr', 2e-6)),
-            'block_lr': float(pol.get('modulefit_block_lr', 1e-6)),
+            'steps': int(req['modulefit_steps']) if req.get('modulefit_steps') is not None else int(pol.get('modulefit_steps', 100)),
+            'lr': float(req['modulefit_lr']) if req.get('modulefit_lr') is not None else float(pol.get('modulefit_lr', 2e-6)),
+            'block_lr': float(req['modulefit_block_lr']) if req.get('modulefit_block_lr') is not None else float(pol.get('modulefit_block_lr', 1e-6)),
             'lr_decay_every': int(pol.get('modulefit_lr_decay_every', 100)),
             'lr_multiplier': float(pol.get('modulefit_lr_multiplier', 0.5)),
             'stages': stages,
@@ -798,6 +810,14 @@ def add_calibration_options(parser):
     parser.add_argument('--cads-gram-cache', help='Shared frozen-carrier Gram cache directory')
     parser.add_argument('--sample-seed-mode', choices=('role_hash', 'position', 'legacy'),
                         help='SMB sample seed and order: role hash (default), positional seed, or original positional reservoir')
+    parser.add_argument('--use-response', action='store_true',
+                        help='Consume specialist response text / token IDs from calibration JSONLs during SMB forward replay')
+    parser.add_argument('--modulefit-lr', type=float, default=None,
+                        help='ModuleFit attention/FFN initial learning rate (default: 2e-6)')
+    parser.add_argument('--modulefit-block-lr', type=float, default=None,
+                        help='ModuleFit block-stage initial learning rate (default: 1e-6)')
+    parser.add_argument('--modulefit-steps', type=int, default=None,
+                        help='ModuleFit optimization steps per stage (default: 100)')
     parser.add_argument('--visual-policy', choices=VISUAL_POLICIES, default=None,
                         help='Visual tower merge policy across RegMean++, ModuleFit, CADS-Flow, InvSpec, and PythaFold')
     parser.add_argument('--cads-gram-mode', choices=('paper_prompt_norm', 'pooled_all_token'), default='paper_prompt_norm')

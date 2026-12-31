@@ -50,6 +50,25 @@ _DTYPE_TO_NAME = {
     torch.uint8: 'u8',
 }
 _NAME_TO_DTYPE = {v: k for k, v in _DTYPE_TO_NAME.items()}
+_MAX_ALLREDUCE_ELEMS = 1 << 28  # 256M elements per chunk
+_MAX_P2P_CHUNK_BYTES = 1 << 28  # 256 MiB per P2P round (eliminates INT32_MAX / NCCL P2P/CUMEM deadlocks)
+
+
+def _safe_all_reduce(tensor: torch.Tensor, op=dist.ReduceOp.SUM):
+    """Chunked synchronous `dist.all_reduce` safe for multi-GiB tensors across NCCL/RDMA."""
+    if tensor.numel() <= _MAX_ALLREDUCE_ELEMS:
+        dist.all_reduce(tensor, op=op)
+        return
+    if not tensor.is_contiguous():
+        tmp = tensor.contiguous()
+        flat = tmp.view(-1)
+        for off in range(0, flat.numel(), _MAX_ALLREDUCE_ELEMS):
+            dist.all_reduce(flat[off : off + _MAX_ALLREDUCE_ELEMS], op=op)
+        tensor.copy_(tmp)
+        return
+    flat = tensor.view(-1)
+    for off in range(0, flat.numel(), _MAX_ALLREDUCE_ELEMS):
+        dist.all_reduce(flat[off : off + _MAX_ALLREDUCE_ELEMS], op=op)
 
 
 def _all_gather_obj(obj):
@@ -155,7 +174,12 @@ def token_routes(lengths: list[int]) -> list[tuple[int, int, int, int]]:
 
 
 def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, backend: str) -> list:
-    """Zero-disk P2P PyTree redistribution using 1 packed byte buffer per `(src, dst)` pair."""
+    """CPU-staged 256 MiB-chunked multi-round P2P PyTree redistribution.
+
+    Stages serialization buffers in CPU RAM and transfers at most `_MAX_P2P_CHUNK_BYTES` (256 MiB)
+    per `(src, dst)` pair per round so multi-million-token calibration pools (e.g. `N=512` +response)
+    never overflow `INT32_MAX` byte counts or exhaust 80 GB GPU VRAM during NCCL `batch_isend_irecv`.
+    """
     rank = dist.get_rank()
     world_size = dist.get_world_size()
     comm_dev = device if backend == 'nccl' else 'cpu'
@@ -175,7 +199,7 @@ def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, back
                 for leaf in leaves:
                     if torch.is_tensor(leaf):
                         dt_name = _DTYPE_TO_NAME[leaf.dtype]
-                        raw = leaf.detach().to(device=comm_dev).contiguous().view(torch.uint8).reshape(-1)
+                        raw = leaf.detach().cpu().contiguous().view(torch.uint8).reshape(-1)
                         nbytes = int(raw.numel())
                         meta_leaves.append(('_T_', tuple(leaf.shape), dt_name, nbytes))
                         if nbytes > 0:
@@ -187,14 +211,15 @@ def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, back
     items.clear()
     all_out_meta = _all_gather_obj({dst: meta for dst, meta in out_meta_by_dst.items() if meta})
 
-    send_bufs = {}
+    send_bufs_cpu = {}
     for dst, chunks in out_bytes_by_dst.items():
         if chunks:
-            send_bufs[dst] = chunks[0] if len(chunks) == 1 else torch.cat(chunks, dim=0)
+            send_bufs_cpu[dst] = chunks[0] if len(chunks) == 1 else torch.cat(chunks, dim=0)
     del out_bytes_by_dst
 
     recv_specs = {}
-    recv_bufs = {}
+    recv_bufs_cpu = {}
+    recv_totals = {}
     for src in range(world_size):
         if src == rank:
             continue
@@ -208,35 +233,68 @@ def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, back
             for entry in meta_leaves
             if entry[0] == '_T_'
         )
+        recv_totals[src] = total_bytes
         if total_bytes > 0:
-            recv_bufs[src] = torch.empty((total_bytes,), dtype=torch.uint8, device=comm_dev)
+            recv_bufs_cpu[src] = torch.empty((total_bytes,), dtype=torch.uint8, device='cpu')
 
-    if backend == 'nccl':
-        p2p_ops = []
-        for dst, buf in sorted(send_bufs.items()):
-            p2p_ops.append(dist.P2POp(dist.isend, buf, dst))
-        for src, buf in sorted(recv_bufs.items()):
-            p2p_ops.append(dist.P2POp(dist.irecv, buf, src))
-        if p2p_ops:
-            reqs = dist.batch_isend_irecv(p2p_ops)
+    local_max_bytes = max(
+        [0]
+        + [int(b.numel()) for b in send_bufs_cpu.values()]
+        + [int(n) for n in recv_totals.values()]
+    )
+    all_max_bytes = max(_all_gather_obj(local_max_bytes))
+    num_rounds = (all_max_bytes + _MAX_P2P_CHUNK_BYTES - 1) // _MAX_P2P_CHUNK_BYTES
+
+    for rnd in range(num_rounds):
+        off = rnd * _MAX_P2P_CHUNK_BYTES
+        if backend == 'nccl':
+            p2p_ops = []
+            round_recv_gpu = {}
+            round_send_gpu = {}
+            for dst, sbuf in sorted(send_bufs_cpu.items()):
+                tot = int(sbuf.numel())
+                if off < tot:
+                    cnt = min(_MAX_P2P_CHUNK_BYTES, tot - off)
+                    g_send = sbuf.narrow(0, off, cnt).to(device=comm_dev, non_blocking=False).contiguous()
+                    round_send_gpu[dst] = g_send
+                    p2p_ops.append(dist.P2POp(dist.isend, g_send, dst))
+            for src, rbuf in sorted(recv_bufs_cpu.items()):
+                tot = int(rbuf.numel())
+                if off < tot:
+                    cnt = min(_MAX_P2P_CHUNK_BYTES, tot - off)
+                    g_recv = torch.empty((cnt,), dtype=torch.uint8, device=comm_dev)
+                    round_recv_gpu[src] = (g_recv, off, cnt)
+                    p2p_ops.append(dist.P2POp(dist.irecv, g_recv, src))
+            if p2p_ops:
+                reqs = dist.batch_isend_irecv(p2p_ops)
+                for req in reqs:
+                    req.wait()
+            for src, (g_recv, r_off, r_cnt) in round_recv_gpu.items():
+                recv_bufs_cpu[src].narrow(0, r_off, r_cnt).copy_(g_recv, non_blocking=False)
+            del round_recv_gpu, round_send_gpu
+        else:
+            reqs = []
+            for dst, sbuf in sorted(send_bufs_cpu.items()):
+                tot = int(sbuf.numel())
+                if off < tot:
+                    cnt = min(_MAX_P2P_CHUNK_BYTES, tot - off)
+                    reqs.append(dist.isend(sbuf.narrow(0, off, cnt).contiguous(), dst))
+            for src, rbuf in sorted(recv_bufs_cpu.items()):
+                tot = int(rbuf.numel())
+                if off < tot:
+                    cnt = min(_MAX_P2P_CHUNK_BYTES, tot - off)
+                    reqs.append(dist.irecv(rbuf.narrow(0, off, cnt), src))
             for req in reqs:
                 req.wait()
-    else:
-        reqs = []
-        for dst, buf in sorted(send_bufs.items()):
-            reqs.append(dist.isend(buf, dst))
-        for src, buf in sorted(recv_bufs.items()):
-            reqs.append(dist.irecv(buf, src))
-        for req in reqs:
-            req.wait()
-    del send_bufs
+
+    del send_bufs_cpu
 
     src_cursors = {src: [0, 0] for src in recv_specs}
     for src, _index, dst in sends:
         if dst == rank and src != rank:
             item_cursor, byte_offset = src_cursors[src]
             meta_leaves, spec = recv_specs[src][item_cursor]
-            buf = recv_bufs.get(src)
+            buf = recv_bufs_cpu.get(src)
             rebuilt_leaves = []
             for entry in meta_leaves:
                 if entry[0] == '_T_':
@@ -246,7 +304,7 @@ def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, back
                         t = torch.empty(shape, dtype=dtype, device='cpu')
                     else:
                         sl = buf.narrow(0, byte_offset, nbytes).clone()
-                        t = sl.view(dtype).reshape(shape).cpu()
+                        t = sl.view(dtype).reshape(shape)
                         byte_offset += nbytes
                     rebuilt_leaves.append(t)
                 else:
@@ -255,7 +313,7 @@ def move_items_dist(items: list, sends: list[tuple[int, int, int]], device, back
             src_cursors[src][1] = byte_offset
             local.append(tree_unflatten(rebuilt_leaves, spec))
 
-    del recv_bufs
+    del recv_bufs_cpu
     dist.barrier()
     return local
 
@@ -324,6 +382,10 @@ def configure_fast_block_attention_dist(model, device, block, local_sample_cache
     block_name = block['name']
     block_mod = model.get_submodule(block_name)
     cache_attr = '_modulefit_fast_attn_state'
+    if mf._is_qwen_moe(model):
+        state = ('eager', False)
+        setattr(block_mod, cache_attr, state)
+        return state
     cached_state = getattr(block_mod, cache_attr, None)
     if cached_state is not None:
         return cached_state
@@ -334,7 +396,9 @@ def configure_fast_block_attention_dist(model, device, block, local_sample_cache
         setattr(block_mod, cache_attr, state)
         return state
 
-    candidates = mf.preferred_fast_attn_candidates(device)
+    is_g4 = mf._is_gemma4(model)
+    candidates = ('sdpa',) if is_g4 else mf.preferred_fast_attn_candidates(device)
+    try_fast_none = not is_g4
     chosen_impl = None
     chosen_fast_none = False
     vote_dev = device if str(device).startswith('cuda') else 'cpu'
@@ -347,7 +411,7 @@ def configure_fast_block_attention_dist(model, device, block, local_sample_cache
             from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
             ref_impl = (
                 'smb_calibration_eager'
-                if (block['family'] == 'language' and 'smb_calibration_eager' in ALL_ATTENTION_FUNCTIONS)
+                if (block['family'] == 'language' and 'smb_calibration_eager' in ALL_ATTENTION_FUNCTIONS and not is_g4)
                 else 'eager'
             )
             mf._set_block_attn_impl(block_mod, ref_impl)
@@ -360,7 +424,7 @@ def configure_fast_block_attention_dist(model, device, block, local_sample_cache
             if local_sample_cached is not None:
                 try:
                     mf._set_block_attn_impl(block_mod, cand)
-                    h_fast, kw_fast = mf.prepare_block_kwargs(model, block, local_sample_cached, device, fast_causal_none=True)
+                    h_fast, kw_fast = mf.prepare_block_kwargs(model, block, local_sample_cached, device, fast_causal_none=try_fast_none)
                     out_fast = mf.output_tensor(block_mod(h_fast, **kw_fast)).float()
                     if not bool(torch.isfinite(out_fast).all()):
                         local_ok = 0
@@ -374,13 +438,18 @@ def configure_fast_block_attention_dist(model, device, block, local_sample_cache
             dist.all_reduce(ok_tensor, op=dist.ReduceOp.MIN)
             if int(ok_tensor.item()) == 1:
                 chosen_impl = cand
-                chosen_fast_none = True
+                chosen_fast_none = try_fast_none
                 break
 
         if chosen_impl is None:
-            configure_training_attention(block_mod)
-            chosen_impl = RECOMPUTE_ATTN_IMPL
-            chosen_fast_none = False
+            if is_g4:
+                mf._set_block_attn_impl(block_mod, 'eager')
+                chosen_impl = 'eager'
+                chosen_fast_none = False
+            else:
+                configure_training_attention(block_mod)
+                chosen_impl = RECOMPUTE_ATTN_IMPL
+                chosen_fast_none = False
         else:
             mf._set_block_attn_impl(block_mod, chosen_impl)
 
@@ -476,6 +545,45 @@ def step_teacher_block_dist(model, device, block, teacher_cached, my_rows, roles
 
 
 @torch.no_grad()
+def compute_expert_expectation_energies_dist(
+    my_rows, targets_by_rid, block_family: str, token_meta: dict, role_to_idx: dict,
+    num_experts: int, comm_dev, *, block_name: str, stage_name: str,
+) -> list[float]:
+    """Distributed all_reduce computation of 2-class-balanced per-expert expectation mean-square energy E_e."""
+    stats = torch.zeros((num_experts, 2), dtype=torch.float64, device=comm_dev)
+    for row in my_rows:
+        rid = row['id']
+        e = role_to_idx[row['role']]
+        y = targets_by_rid[rid]
+        y_2d = y.detach().reshape(-1, y.shape[-1]).float()
+        w_tok = mf.sample_token_weights(block_family, rid, y_2d.shape[0], token_meta)
+        if y_2d.shape[0] != w_tok.shape[0]:
+            raise ValueError(
+                f'Token weight/target length mismatch in {block_name}/{stage_name} ({row["role"]}/{rid}): '
+                f'{w_tok.shape} vs {y_2d.shape}'
+            )
+        tok_msq = y_2d.square().mean(dim=-1).to(torch.float64)
+        if not bool(torch.isfinite(tok_msq).all()):
+            raise ValueError(f'Non-finite expert target energy in {block_name}/{stage_name} ({row["role"]}/{rid})')
+        sample_msq = float((tok_msq @ w_tok.to(torch.float64)).item())
+        if not math.isfinite(sample_msq) or sample_msq < 0.0:
+            raise ValueError(f'Invalid sample mean-square energy in {block_name}/{stage_name} ({row["role"]}/{rid}): {sample_msq}')
+        stats[e, 0] += sample_msq
+        stats[e, 1] += 1.0
+    _safe_all_reduce(stats, op=dist.ReduceOp.SUM)
+    stats_cpu = stats.cpu()
+    energies = [0.0] * num_experts
+    for e in range(num_experts):
+        cnt = float(stats_cpu[e, 1].item())
+        if cnt > 0.0:
+            val = float(stats_cpu[e, 0].item()) / cnt
+            if not math.isfinite(val) or val <= 0.0:
+                raise ValueError(f'Non-positive expert expectation energy E_{e}={val} in {block_name}/{stage_name}')
+            energies[e] = val
+    return energies
+
+
+@torch.no_grad()
 def eval_block_loss_dist(model, device, *, block, student_cached, block_targets, token_meta, my_rows, all_rows, roles):
     block_name = block['name']
     block_family = block['family']
@@ -487,6 +595,10 @@ def eval_block_loss_dist(model, device, *, block, student_cached, block_targets,
     sample_counts = [sum(1 for r in all_rows if r['role'] == role) for role in roles]
     active_experts = [e for e, c in enumerate(sample_counts) if c > 0]
     comm_dev = device if str(device).startswith('cuda') else 'cpu'
+    exp_energies = compute_expert_expectation_energies_dist(
+        my_rows, block_targets, block_family, token_meta, role_to_idx, num_experts, comm_dev,
+        block_name=block_name, stage_name='eval_block',
+    )
 
     totals = torch.zeros(num_experts, dtype=torch.float64, device=comm_dev)
     ctx = torch.cuda.device(device) if str(device).startswith('cuda') else nullcontext()
@@ -500,12 +612,12 @@ def eval_block_loss_dist(model, device, *, block, student_cached, block_targets,
             yt = block_targets[rid].to(device)
             n_tok = yt.reshape(-1, yt.shape[-1]).shape[0]
             w_tok = mf.sample_token_weights(block_family, rid, n_tok, token_meta)
-            rel_w, _, _ = mf.relative_weights(yt, w_tok, block_name=block_name, role=role, sample_id=rid)
+            rel_w = mf.expert_relative_weights(w_tok, exp_energies[e])
             out = mf.output_tensor(block_s(h_s, **kw_s))
             err = (out.float() - yt.float()).square().mean(dim=-1).reshape(-1) @ rel_w.to(device)
             totals[e] += err.detach().to(device=comm_dev, dtype=torch.float64)
 
-    dist.all_reduce(totals, op=dist.ReduceOp.SUM)
+    _safe_all_reduce(totals, op=dist.ReduceOp.SUM)
     totals_cpu = totals.cpu()
     vals = [
         float(totals_cpu[e].item()) / float(sample_counts[e]) if sample_counts[e] > 0 else 0.0
@@ -567,7 +679,7 @@ def fit_linear_hierarchical_dist(
     def _reduce_solve_install(level_idx, sub_rels, g_stack_local: torch.Tensor):
         if not sub_rels:
             return
-        dist.all_reduce(g_stack_local, op=dist.ReduceOp.SUM)
+        _safe_all_reduce(g_stack_local, op=dist.ReduceOp.SUM)
         G_tot = [g_stack_local[e] for e in range(num_experts)]
 
         local_meta = {}
@@ -953,7 +1065,7 @@ def fit_stage_dist(
                     device=device,
                 )
                 totals_comm = totals.to(device=comm_dev, dtype=torch.float64)
-                dist.all_reduce(totals_comm, op=dist.ReduceOp.SUM)
+                _safe_all_reduce(totals_comm, op=dist.ReduceOp.SUM)
                 totals_cpu = totals_comm.cpu()
                 vals = [
                     float(totals_cpu[e].item()) / float(sample_counts[e]) if sample_counts[e] > 0 else 0.0
@@ -977,10 +1089,10 @@ def fit_stage_dist(
                 if train:
                     if comm_dev == 'cpu':
                         gf_cpu = grad_flat.cpu()
-                        dist.all_reduce(gf_cpu, op=dist.ReduceOp.SUM)
+                        _safe_all_reduce(gf_cpu, op=dist.ReduceOp.SUM)
                         grad_flat.copy_(gf_cpu)
                     else:
-                        dist.all_reduce(grad_flat, op=dist.ReduceOp.SUM)
+                        _safe_all_reduce(grad_flat, op=dist.ReduceOp.SUM)
                     if not bool(torch.isfinite(grad_flat).all()):
                         raise FloatingPointError(f'Non-finite ModuleFit {stage_name} gradient in {block_name} at step {step}')
                     for group in adam.param_groups:
@@ -1100,17 +1212,23 @@ def refine_block_dist(
             if branch is None:
                 stage_reports['attention'] = {'stage': 'attention', 'skipped': 'no_attention_submodule'}
                 continue
+            comm_dev = device if str(device).startswith('cuda') else 'cpu'
+            attn_energies = compute_expert_expectation_energies_dist(
+                my_rows, attn_targets, block_family, token_meta, role_to_idx, len(roles), comm_dev,
+                block_name=block_name, stage_name='attention',
+            )
             captured = _capture_local_submodule_inputs(model, device, block, branch, student_cached, my_rows)
             local_seq_items = []
             for row in my_rows:
                 rid = row['id']
+                e = role_to_idx[row['role']]
                 x_cpu, kw_cpu = captured[rid]
                 y_cpu = attn_targets[rid]
                 n_tok = y_cpu.reshape(-1, y_cpu.shape[-1]).shape[0]
                 w_tok = mf.sample_token_weights(block_family, rid, n_tok, token_meta)
-                rel_w, _, _ = mf.relative_weights(y_cpu, w_tok, block_name=block_name, role=row['role'], sample_id=rid)
+                rel_w = mf.expert_relative_weights(w_tok, attn_energies[e])
                 local_seq_items.append({
-                    'expert': role_to_idx[row['role']],
+                    'expert': e,
                     'x': x_cpu,
                     'kw': kw_cpu,
                     'y': y_cpu,
@@ -1140,6 +1258,11 @@ def refine_block_dist(
         elif stage_name == 'ffn':
             is_merger = (block_family == 'merger')
             cap_rel = 'linear_fc1' if is_merger else 'mlp'
+            comm_dev = device if str(device).startswith('cuda') else 'cpu'
+            ffn_energies = compute_expert_expectation_energies_dist(
+                my_rows, mlp_targets, block_family, token_meta, role_to_idx, len(roles), comm_dev,
+                block_name=block_name, stage_name='ffn',
+            )
             captured = _capture_local_submodule_inputs(model, device, block, cap_rel, student_cached, my_rows)
             local_chunks = []
             for e_idx, role in enumerate(roles):
@@ -1154,7 +1277,7 @@ def refine_block_dist(
                     x_2d = x_cpu.reshape(-1, x_cpu.shape[-1])
                     y_2d = y_cpu.reshape(-1, y_cpu.shape[-1])
                     w_tok = mf.sample_token_weights(block_family, rid, y_2d.shape[0], token_meta)
-                    rel_w, _, _ = mf.relative_weights(y_2d, w_tok, block_name=block_name, role=role, sample_id=rid)
+                    rel_w = mf.expert_relative_weights(w_tok, ffn_energies[e_idx])
                     xs_l.append(x_2d)
                     ys_l.append(y_2d)
                     ws_l.append(rel_w)
@@ -1189,16 +1312,22 @@ def refine_block_dist(
             del balanced_chunks
 
         elif stage_name == 'block':
+            comm_dev = device if str(device).startswith('cuda') else 'cpu'
+            blk_energies = compute_expert_expectation_energies_dist(
+                my_rows, block_targets, block_family, token_meta, role_to_idx, len(roles), comm_dev,
+                block_name=block_name, stage_name='block',
+            )
             local_seq_items = []
             for row in my_rows:
                 rid = row['id']
+                e = role_to_idx[row['role']]
                 h_cpu, kw_cpu = mf.prepare_block_kwargs(model, block, student_cached[rid], 'cpu')
                 y_cpu = block_targets[rid]
                 n_tok = y_cpu.reshape(-1, y_cpu.shape[-1]).shape[0]
                 w_tok = mf.sample_token_weights(block_family, rid, n_tok, token_meta)
-                rel_w, _, _ = mf.relative_weights(y_cpu, w_tok, block_name=block_name, role=row['role'], sample_id=rid)
+                rel_w = mf.expert_relative_weights(w_tok, blk_energies[e])
                 local_seq_items.append({
-                    'expert': role_to_idx[row['role']],
+                    'expert': e,
                     'x': h_cpu,
                     'kw': kw_cpu,
                     'y': y_cpu,
@@ -1319,7 +1448,7 @@ def solve_table_block_dist(root, state, model, device, block, student_cached, my
                     w_tok = token_meta[rid]['weights']
                 mf.accumulate_catbal_gram(g_stack[e], hidden.to(comm_dev), w_tok)
 
-        dist.all_reduce(g_stack, op=dist.ReduceOp.SUM)
+        _safe_all_reduce(g_stack, op=dist.ReduceOp.SUM)
         stats_ready = time.perf_counter()
         if rank == 0:
             grams = [

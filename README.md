@@ -249,7 +249,7 @@ Calibration budgets are per expert and configurable via `--samples-per-expert` (
 | SMB | `regmean` | — | 256 | Activation-Gram regression with a closed-form solve. |
 | SMB | `esm` | — | 32 | Essential Subspace Merging using activation displacement. |
 | SMB | `regmean-plusplus` | `regmean++` | 256 | Sequential blockwise regression using the merged prefix. |
-| SMB | **`modulefit`** | `module-fit` | 256 | Hierarchical linear, attention, FFN, and block fitting with an FP64 linear solve. [Paper](#research-benchmark) |
+| SMB | **`modulefit`** | `module-fit` | 256 | Two-class (`image : non-image`) + expert-expectation energy normalized hierarchical linear, attention, FFN, and block fitting (`--use-response` supported). [Paper](#research-benchmark) |
 | SMB | **`cads-flow`** | `cads`, `cads-step1` | 16–256 (default 256) | Conflict-aware dual-subspace spectral flow with one solve. [Paper](#research-benchmark) |
 | SMB | **`cads-flow-irls`** | `cads-irls` | 16–256 (default 256) | Two-pass spectral flow with functional-residual reweighting. |
 | SMB | **`calibflow`** | `cads-flow-v2` | 16–256 (default 256) | General-anchor regularization (λ_gen) and two-pass smooth-tanh IRLS with a frozen Base carrier. [Paper](#research-benchmark) |
@@ -265,7 +265,7 @@ CalibFlow extends CADS-Flow-IRLS with a general-domain Gram regularizer whose ta
 | :--- | :--- | :--- | :--- |
 | **9B–12B+ Dense / Hybrid VLM** | **`InvSpec`** | `--baseline invspec --lambda-gen 1.0 --general-data ...` | #1 Pareto on 25-bench Qwen3.5-9B (`98.10%`) & Gemma-4-12B-IT (`98.93%`), `23–35×` faster than `eigh`, `0.0002%` drift under clones/noise. |
 | **256E+ Sparse-MoE / 0-GB Gram Budget** | **`PythaFold`** | `--baseline pythafold --parameter-scope qwen4-moe --general-data ... --general-samples 72` | **0 GB Gram** (saves `>360 GB`), unlocks Top-K MoE routers (`40/40` layers co-adapted, `+3.27 pp` over frozen-router `CalibFlow` on 35B MoE) & #1 on cross-regime 4B (`67.44%`). |
-| **0.8B–2B Dense (high `K`)** | **`ModuleFit`** | `--baseline modulefit` | Hierarchical linear → attention → FFN → block fitting prevents compact-model collapse (`K=16`). |
+| **0.8B–2B Dense (high `K`)** | **`ModuleFit`** | `--baseline modulefit [--use-response]` | Two-class + expert-expectation energy hierarchical linear → attention → FFN → block fitting prevents compact-model collapse (`K=16`). |
 | **27B–31B Heterogeneous Dense** | **`TR-CalibFlow`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.35 --lambda-gen 1.0` | Tames heterogeneous community update energies (up to `185×` spread) without hurting generalist stability. |
 | **35B–125B+ Sparse-MoE (Gram-anchored)** | **`TR-CalibFlow-MoE`** | `--baseline calibflow --calibflow-init-mode zero --calibflow-trust-cap 0.025 --lambda-gen 1.0 --calibflow-moe-lambda-ratio 1.0` | Adds 3D unrouted-slice protection (`α_{k,e}=0`) + MoE-level safety anchoring with manual trust-region cap. |
 
