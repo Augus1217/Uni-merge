@@ -44,10 +44,14 @@
 ## 🔥 发布动态
 
 **📦 融合模型**
-- `[2026-12-28]` **全尺寸官方 `imatrix GGUF`** 上线：覆盖全部 9 款开源融合模型（`Qwen4-35B-A3B` 与 `Qwen3.5 0.8B–9B`）— [HF 模型合集 ↗](https://huggingface.co/collections/inclusionAI/uni-merge)
+<!-- releases:news-models:start -->
+- `[2027-01-01]` **Qwen3.8-27B 通用十合一**（5 LLM + 5 MLLM，BF16 + 全三档 `imatrix GGUF`）：**23/24 项涨分**，All-24 **`+4.81`** · GPQA **`+24.2`** · AIME-26 **`+16.7`** · LiveCode **`+14.2`** — [Qwen3.8-27B ↓](#qwen38-27b-10in1)
+- `[2026-12-30]` **Embodied-9in1（Qwen3.5-9B）** 具身与空间感知旗舰（8 全参 + 1 LoRA，BF16 + `GGUF`）：**18/18 全涨**，All-18 **`+6.03`** · 具身 6 榜 **`+11.35`** · RefSpatial **`+19.1`** · MMSI **`+17.2`** — [具身 9 合 1 ↓](#embodied-9in1)
+- `[2026-12-28]` **全尺寸官方 `imatrix GGUF`** 上线：覆盖全部已发布模型（`Q8_0` / `Q6_K` / `Q4_K_M` + 无损视觉投影 `mmproj`）— [HF 模型合集 ↗](https://huggingface.co/collections/inclusionAI/uni-merge)
 - `[2026-12-27]` **Qwen4-35B-A3B MoE 十合一**（3 全参 + 7 LoRA）：All-19 **`+2.51`** · SecEval **`+17.4`** · C-Eval **`+16.3`** — [Qwen4 MoE ↓](#qwen4-moe-10in1)
-- `[2026-12-23]` **Domain-Mix 十六合一（0.8B–9B）** 通用 + 垂类旗舰：9B MATH-500 **`+29.8`** · EmbSpatial **`+11.2`** — [查看模型 ↓](#models)
-- `[2026-12-22]` **General-10in1（0.8B–9B）** 深度推理旗舰：9B MATH-500 **`+36.2`** · LiveCode **`+21.7`** — [查看模型 ↓](#models)
+- `[2026-12-23]` **Domain-Mix 十六合一（0.8B–9B）** 通用 + 垂类旗舰：9B MATH-500 **`+29.8`** · EmbSpatial **`+11.2`** — [Domain-Mix 16 ↓](#domain-mix-16in1)
+- `[2026-12-22]` **General-10in1（0.8B–9B）** 深度推理旗舰：9B MATH-500 **`+36.2`** · LiveCode **`+21.7`** — [General-10in1 ↓](#general-10in1)
+<!-- releases:news-models:end -->
 
 **🔬 自研算法**
 - `[2026-12-30]` **`InvSpec` 与 `PythaFold`** 并入主线：四重不变单 Cholesky RDR-8 频谱求解器 + 零 Gram 块级可折叠非线性传输 — [工具箱 ↓](#methods)
@@ -67,9 +71,72 @@
 <a id="models"></a>
 ## 📦 已发布模型
 
+<!-- releases:models-tip:start -->
 > [!TIP]
-> **两个系列如何选择？** 如需覆盖最广的通用 + 垂直场景（10 通用 + 6 医疗/电商/具身空间/多语言专家），选 **[Domain-Mix 16-in-1](#domain-mix-16in1)**；如需极致通用与深度推理，选 **[General-10in1](#general-10in1)**。
+> **如何挑选 11 款已发布模型？** 追求大模型旗舰通用+推理选 **[Qwen3.8-27B 十合一](#qwen38-27b-10in1)**；专注机器人与 3D 具身空间感知选 **[Embodied-9in1](#embodied-9in1)**；需要稀疏 MoE 架构选 **[Qwen4-MoE 10-in-1](#qwen4-moe-10in1)**；轻量级 0.8B–9B 端侧覆盖通用 + 垂类选 **[Domain-Mix 16-in-1](#domain-mix-16in1)**，纯净通用推理选 **[General-10in1](#general-10in1)**。
 > 下表与[项目主页](https://www.inclusion-ai.org/Uni-merge/#models)保持一致：按类别展示相对官方基座的**平均涨点（`+Δ`）**与代表 Benchmark 跃迁；完整按类别逐项涨分明细（`类别 | Benchmark | Base | UniMerge | Δ`）详见各 [HuggingFace 模型卡](https://huggingface.co/collections/inclusionAI/uni-merge) 与项目主页交互浏览器。
+<!-- releases:models-tip:end -->
+
+<!-- releases:models-featured:start -->
+<a id="qwen38-27b-10in1"></a>
+### 🏆 UniMerge Qwen3.8-27B 10-in-1 系列（27B 稠密旗舰 · 5 LLM + 5 MLLM · Apache-2.0）
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" align="left">模型</th>
+      <th rowspan="2" align="center">平均涨点<br><sub>（vs Base）</sub></th>
+      <th align="center">通用 Benchmark</th>
+      <th colspan="3" align="center">专家 Benchmark</th>
+    </tr>
+    <tr>
+      <th align="center">General-7（7/7 全涨）</th>
+      <th align="center">推理与代码</th>
+      <th align="center">智能体与工具</th>
+      <th align="center">多模态空间与 OCR</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left"><a href="https://huggingface.co/inclusionAI/Uni-Merge-Qwen3.8-27B-General-10in1"><strong>UniMerge Qwen3.8-27B</strong></a> · <a href="https://huggingface.co/inclusionAI/Uni-Merge-Qwen3.8-27B-General-10in1/tree/main/gguf">GGUF</a><br><sub>Qwen3.8-27B · 5 LLM + 5 MLLM · TR-CalibFlow<br>通用保持率 <strong>105.15%</strong> · 官方三档 <code>imatrix GGUF</code>（Q8_0 / Q6_K / Q4_K_M + mmproj-BF16）</sub></td>
+      <td align="center"><strong>+5.0</strong><br><sub>23/24 项涨分（All-24 +4.8）</sub></td>
+      <td align="center"><strong>+4.0</strong><br><sub>Hallusion +7.5, MMStar +6.0, MMMU +4.2, MMLU-Pro +3.8</sub></td>
+      <td align="center"><strong>+18.4</strong><br><sub>GPQA 48.0→72.2, AIME-26 +16.7, LiveCode +14.2</sub></td>
+      <td align="center"><strong>+2.8</strong><br><sub>Terminal-Bench +9.5, BFCL-MT +3.5, MATH-500 +2.4</sub></td>
+      <td align="center"><strong>+2.2</strong><br><sub>EmbSpatial 72.7→79.3, olmOCR +4.1, DocVQA +0.9</sub></td>
+    </tr>
+  </tbody>
+</table>
+
+<a id="embodied-9in1"></a>
+### 🤖 UniMerge Embodied-9in1 系列（具身与空间感知旗舰 · 8 全参 + 1 LoRA · Apache-2.0）
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" align="left">模型</th>
+      <th rowspan="2" align="center">平均涨点<br><sub>（vs Base）</sub></th>
+      <th align="center">通用 Benchmark</th>
+      <th colspan="3" align="center">专家 Benchmark</th>
+    </tr>
+    <tr>
+      <th align="center">General-7（7/7 全涨）</th>
+      <th align="center">具身 6 榜（空间与 3D）</th>
+      <th align="center">细粒度视觉 5 榜（GUI 与高分）</th>
+      <th align="center">抗捷径视觉净增益 MM-Gain</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left"><a href="https://huggingface.co/inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1"><strong>UniMerge 具身 9B</strong></a> · <a href="https://huggingface.co/inclusionAI/Uni-Merge-Qwen3.5-9B-Embodied-9in1/tree/main/gguf">GGUF</a><br><sub>Qwen3.5-9B · 4 具身核心 + 5 视觉感知 · CalibFlow（λ<sub>gen</sub>=1.0）<br>通用保持率 <strong>102.87%</strong> · 官方 <code>imatrix GGUF</code>（Q8_0 / Q4_K_M + mmproj-F16）</sub></td>
+      <td align="center"><strong>+6.0</strong><br><sub>18/18 全涨（All-18 +6.03）</sub></td>
+      <td align="center"><strong>+2.1</strong><br><sub>MMMU +3.0, IFEval +2.6, MMStar +2.5</sub></td>
+      <td align="center"><strong>+11.4</strong><br><sub>RefSpatial 47.3→66.4, MMSI +17.2, RoboSpatial +12.2, EmbSpatial +10.8</sub></td>
+      <td align="center"><strong>+5.1</strong><br><sub>ScreenSpot-Pro 41.4→49.7, HR-4K +6.5, ZoomBench +4.4</sub></td>
+      <td align="center"><strong>+5.3 ~ +16.0</strong><br><sub>MMSI +16.0, CV-Bench +5.7, BLINK +5.3</sub></td>
+    </tr>
+  </tbody>
+</table>
 
 <a id="qwen4-moe-10in1"></a>
 ### ⚡ UniMerge Qwen4-MoE 10-in-1 系列（稀疏 MoE 混合旗舰 · 3 全参 + 7 LoRA · Apache-2.0）
@@ -100,6 +167,7 @@
     </tr>
   </tbody>
 </table>
+<!-- releases:models-featured:end -->
 
 <a id="domain-mix-16in1"></a>
 ### 🚀 UniMerge Domain-Mix 16-in-1 系列（旗舰 · 通用 + 垂类）

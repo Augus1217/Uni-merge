@@ -51,6 +51,10 @@ SPECIAL_THINK_STOP_CANDIDATES = (
 )
 
 
+def is_mtp_key(key: str) -> bool:
+    return key.startswith("mtp.") or ".mtp." in key
+
+
 def _ensure_numpy():
     global np
     if np is None:
@@ -131,6 +135,7 @@ def infer_base_profile(base_cfg: dict[str, Any]) -> dict[str, Any]:
     """Infer architecture regime (Dense vs Sparse-MoE) and approximate scale tier from config.json."""
     text_cfg = base_cfg.get("text_config") if isinstance(base_cfg.get("text_config"), dict) else base_cfg
     hidden = int(text_cfg.get("hidden_size") or 0)
+    inter = int(text_cfg.get("intermediate_size") or 0)
     layers = int(text_cfg.get("num_hidden_layers") or 0)
     num_experts = int(text_cfg.get("num_experts") or text_cfg.get("num_local_experts") or 0)
     is_moe = num_experts >= 8
@@ -146,9 +151,11 @@ def infer_base_profile(base_cfg: dict[str, Any]) -> dict[str, Any]:
         "is_moe": is_moe,
         "num_experts": num_experts,
         "hidden_size": hidden,
+        "intermediate_size": inter,
         "num_hidden_layers": layers,
         "scale_tier": scale_tier,
         "has_vision": "vision_config" in base_cfg,
+        "wide_layer_cpu_guard": (not is_moe) and (inter >= 16384 or hidden >= 4096),
     }
 
 
@@ -191,7 +198,7 @@ def select_audit_keys(common_keys: list[str], sample_layers: int, all_tensors: b
     lm_all = [
         k for k in common_keys
         if not k.startswith(VISUAL_PREFIXES)
-        and not k.startswith("mtp.")
+        and not is_mtp_key(k)
         and k not in embed_keys
         and k.endswith(".weight")
         and ("proj.weight" in k or "mlp." in k or "self_attn." in k or "linear_attn." in k)
@@ -372,16 +379,22 @@ def recommend_solver(
             "Standardize on TR-CalibFlow (exact safe superset of plain CalibFlow; skip plain CalibFlow!) "
             "+ InvSpec (reuse container-local /tmp Gram cache, ~8 min) + PythaFold (0-GB Gram) + WUDI baseline."
         )
+    wide_note = (
+        " [Wide-layer guard: intermediate_size>=16384 detected; ensure invspec routes d>=16384 Cholesky/flow to CPU FP64 and unset PYTORCH_CUDA_ALLOC_CONF.]"
+        if prof.get("wide_layer_cpu_guard")
+        else ""
+    )
     return {
         "K": k,
         "scale_tier": scale_tier,
         "is_moe": bool(prof.get("is_moe")),
+        "wide_layer_cpu_guard": bool(prof.get("wide_layer_cpu_guard")),
         "peak_r": round(peak_r, 5),
         "energy_spread": round(spread, 2),
         "tier": tier,
         "primary_solver": primary,
         "recommended_flags": cli,
-        "recommendation": rec,
+        "recommendation": rec + wide_note,
     }
 
 
@@ -400,7 +413,7 @@ def main() -> int:
     base_cfg = read_json_if(base_dir / "config.json")
     base_profile = infer_base_profile(base_cfg)
     base_map = load_weight_map(base_dir)
-    base_non_mtp = {k for k in base_map if not k.startswith("mtp.")}
+    base_non_mtp = {k for k in base_map if not is_mtp_key(k)}
     base_tmpl_sha = chat_template_hash(base_dir)
     base_gen_eos = read_json_if(base_dir / "generation_config.json").get("eos_token_id")
     special_tids = resolve_special_token_ids(base_dir)
@@ -419,7 +432,7 @@ def main() -> int:
     for _, name, edir in full_specs:
         em = load_weight_map(edir, base_keys=base_non_mtp)
         exp_maps[name] = em
-        all_common &= {k for k in em if not k.startswith("mtp.")}
+        all_common &= {k for k in em if not is_mtp_key(k)}
 
     lm_keys, vis_keys, embed_keys = select_audit_keys(sorted(all_common), args.sample_layers, args.all_tensors)
     cos_keys = lm_keys[: min(16, len(lm_keys))]
@@ -447,7 +460,7 @@ def main() -> int:
     for kind, name, edir in full_specs:
         print(f"[G2/G3] Auditing {name} ({kind}) @ {edir}", file=sys.stderr)
         em = exp_maps[name]
-        exp_non_mtp = {k for k in em if not k.startswith("mtp.")}
+        exp_non_mtp = {k for k in em if not is_mtp_key(k)}
         miss = sorted(base_non_mtp - exp_non_mtp)
         extra = sorted(exp_non_mtp - base_non_mtp)
 
@@ -565,7 +578,12 @@ def main() -> int:
             if verdict == "PASS":
                 verdict = "WARN"
         elif special_drift_max_ratio > 3.0:
-            flags.append(f"TOK_DRIFT_WATCH({special_drift_max_ratio:.1f}x)")
+            flags.append(f"TOK_DRIFT_HIGH_RISK({special_drift_max_ratio:.1f}x:{special_drift_worst_tok})")
+            if verdict == "PASS":
+                verdict = "WARN"
+        needs_strict_gate4 = bool(tmpl_diff or eos_diff or special_drift_max_ratio > 3.0)
+        if needs_strict_gate4:
+            flags.append("HIGH_RISK_FORMAT_DRIFT(strict_G4)")
 
         if verdict in ("REJECT", "QUARANTINE"):
             any_fail = True
@@ -586,6 +604,7 @@ def main() -> int:
             "embed_r": embed_r,
             "special_tok_drift_ratio": round(special_drift_max_ratio, 2),
             "special_tok_drift_worst": special_drift_worst_tok,
+            "needs_strict_gate4": needs_strict_gate4,
             "nan_inf": nan_inf,
             "shape_mismatch": shape_mismatch,
             "flags": flags,

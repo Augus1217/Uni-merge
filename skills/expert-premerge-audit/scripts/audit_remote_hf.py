@@ -54,6 +54,18 @@ VISUAL_PREFIXES = (
     "embed_vision.",
     "model.embed_vision.",
 )
+PRETRAIN_BASE_RE = re.compile(r"(?:^|[-_/])(base|pt|pretrain|pretrained)$", re.I)
+
+
+def is_mtp_key(key: str) -> bool:
+    return key.startswith("mtp.") or ".mtp." in key
+
+
+def is_pretrain_base_name(repo_id: str | None) -> bool:
+    if not repo_id:
+        return False
+    tail = str(repo_id).strip().rstrip("/").split("/")[-1]
+    return bool(PRETRAIN_BASE_RE.search(tail))
 
 
 def _headers(token: str | None) -> dict[str, str]:
@@ -176,8 +188,8 @@ def inspect_repo(endpoint: str, repo: str, token: str | None, subdir: str = "") 
     )
 
     keys, key_src, adapter_cfg = fetch_remote_safetensors_keys(endpoint, repo, token, subdir=subdir)
-    non_mtp = [k for k in keys if not k.startswith("mtp.")]
-    mtp = [k for k in keys if k.startswith("mtp.")]
+    non_mtp = [k for k in keys if not is_mtp_key(k)]
+    mtp = [k for k in keys if is_mtp_key(k)]
 
     quant_hits: list[str] = []
     if QUANT_RE.search(repo):
@@ -239,6 +251,13 @@ def compare_to_base(base: dict[str, Any], exp: dict[str, Any]) -> dict[str, Any]
     if exp["ablit_hits"]:
         flags.append(f"ABLITERATED_TRAP({','.join(exp['ablit_hits'])})")
         verdict = "REJECT"
+    base_is_instruct = not is_pretrain_base_name(base.get("repo"))
+    raw_bm = exp.get("base_model_tag")
+    bm_list = [raw_bm] if isinstance(raw_bm, str) else (list(raw_bm) if isinstance(raw_bm, list) else [])
+    if base_is_instruct and any(is_pretrain_base_name(str(b)) for b in bm_list):
+        flags.append(f"BASE_LINEAGE_MISMATCH({','.join(str(b) for b in bm_list)})")
+        if verdict == "PASS":
+            verdict = "QUARANTINE"
     if exp["gated"]:
         flags.append(f"GATED({exp['gated']})")
         if verdict == "PASS":
@@ -395,7 +414,7 @@ def main() -> int:
         exp_info = inspect_repo(endpoint, repo, token, subdir=subdir)
         cmp_res = compare_to_base(base_info, exp_info)
         results["experts"][name] = cmp_res
-        if cmp_res["verdict"] == "REJECT":
+        if cmp_res["verdict"] in ("REJECT", "QUARANTINE"):
             any_reject = True
         diff_str = ("T" if cmp_res["chat_template_diff"] else "-") + "/" + ("E" if cmp_res["eos_diff"] else "-")
         rows.append(

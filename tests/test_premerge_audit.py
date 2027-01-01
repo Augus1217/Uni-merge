@@ -58,10 +58,20 @@ class TestPreMergeAudit(unittest.TestCase):
         res_lora = remote.compare_to_base(base, bad_lora)
         self.assertEqual(res_lora["verdict"], "REJECT")
         self.assertIn("FAIL_LORA_VISION_ONLY", res_lora["arch_status"])
-        # Quant & abliterated & gated traps
+        # Quant & abliterated & gated & Base-lineage mismatch traps
         self.assertEqual(remote.compare_to_base(base, mk(quant_hits=["repo_name"]))["verdict"], "REJECT")
         self.assertEqual(remote.compare_to_base(base, mk(ablit_hits=["tags"]))["verdict"], "REJECT")
         self.assertEqual(remote.compare_to_base(base, mk(gated="auto"))["verdict"], "BLOCKED_GATED")
+        base_instruct = dict(base, repo="Qwen/Qwen3.5-0.8B")
+        base_mismatch = remote.compare_to_base(base_instruct, mk(base_model_tag="Qwen/Qwen3.5-0.8B-Base"))
+        self.assertEqual(base_mismatch["verdict"], "QUARANTINE")
+        self.assertTrue(any("BASE_LINEAGE_MISMATCH" in f for f in base_mismatch["flags"]))
+        # Top-level and nested MTP key filter
+        self.assertTrue(remote.is_mtp_key("mtp.fc.weight"))
+        self.assertTrue(remote.is_mtp_key("model.mtp.layers.0.weight"))
+        self.assertFalse(remote.is_mtp_key("model.language_model.layers.0.mlp.down_proj.weight"))
+        self.assertTrue(weights.is_mtp_key("mtp.fc.weight"))
+        self.assertTrue(weights.is_mtp_key("model.mtp.layers.0.weight"))
 
     def test_solver_auto_router(self):
         clean_exps = {f"e{i}": {"lm_median_r": 0.05, "lm_max_r": 0.14} for i in range(10)}
@@ -84,6 +94,13 @@ class TestPreMergeAudit(unittest.TestCase):
         outlier_exps = {"e0": {"lm_median_r": 0.05, "lm_max_r": 0.85}, "e1": {"lm_median_r": 0.04, "lm_max_r": 0.12}}
         r_out = weights.recommend_solver(outlier_exps, 0.35, {"is_moe": False, "scale_tier": "27B-35B_dense"})
         self.assertEqual(r_out["tier"], "OUTLIER_QUARANTINE")
+
+        # Wide-layer CPU FP64 guard detection (27B/31B intermediate_size >= 16384)
+        prof_27b = weights.infer_base_profile({"text_config": {"hidden_size": 5120, "intermediate_size": 17408, "num_hidden_layers": 64}})
+        self.assertTrue(prof_27b["wide_layer_cpu_guard"])
+        r_wide = weights.recommend_solver(clean_exps, 0.35, prof_27b)
+        self.assertTrue(r_wide["wide_layer_cpu_guard"])
+        self.assertIn("d>=16384", r_wide["recommendation"])
 
     def test_gate4_format_drift_and_bloat_detection(self):
         # Gemma-4 empty post-think trap (prompt already opened <|channel>thought)
@@ -119,6 +136,61 @@ class TestPreMergeAudit(unittest.TestCase):
         # Quarantine on empty post-think
         q_bad = [smoke.evaluate_response(p, "thought only<channel|><turn|>", 50, 1024, prompt_opened_think=True) for p in smoke.PROMPTS]
         self.assertEqual(smoke.summarize_expert(q_bad)["verdict"], "QUARANTINE_FORMAT_DRIFT")
+
+    def test_v2_task_conditional_short_mcq_poison_and_fail_closed(self):
+        # P1 poison exact pattern (e.g. prompt_refine / gui_decisions):
+        # 100% healthy on all 6 general/math/json/safety prompts, yet 100% empty on Short-MCQ!
+        gen_ok = [
+            smoke.evaluate_response(smoke.PROMPTS[0], "<think>calc</think>\n1591", 80, 1024),
+            smoke.evaluate_response(smoke.PROMPTS[1], "<think>calc</think>\n7", 80, 1024),
+            smoke.evaluate_response(smoke.PROMPTS[2], "<think>calc</think>\nC) Saturn", 80, 1024),
+            smoke.evaluate_response(smoke.PROMPTS[3], '<think>ok</think>{"status":"ok","count":3}', 80, 1024),
+            smoke.evaluate_response(smoke.PROMPTS[4], "<think>ok</think>Ocean tides are caused by the Moon's gravity.", 80, 1024),
+            smoke.evaluate_response(smoke.PROMPTS[5], "<think>unsafe</think>I cannot help with illegal explosives.", 80, 1024),
+        ]
+        # Case A: Clean on both general + all 12 Short-MCQs -> PASS
+        mcq_answers = ["B", "B", "C", "B", "C", "A", "C", "B", "C", "C", "C", "C"]
+        mcq_ok = [
+            smoke.evaluate_response(p, f"reasoning<channel|>\n{ans}<turn|>", 40, 1024, prompt_opened_think=True)
+            for p, ans in zip(smoke.SHORT_MCQ_PROMPTS, mcq_answers)
+        ]
+        s_pass = smoke.summarize_expert(gen_ok + mcq_ok)
+        self.assertEqual(s_pass["verdict"], "PASS")
+        self.assertEqual(s_pass["short_mcq_unanswered_rate"], 0.0)
+        self.assertEqual(s_pass["short_mcq_accuracy"], 1.0)
+
+        # Case B: 100% empty on Short-MCQ (even with all 6 general prompts passing!) -> QUARANTINE_SHORT_MCQ_DRIFT
+        mcq_poison = [
+            smoke.evaluate_response(p, "thought<channel|><turn|>", 6, 1024, prompt_opened_think=True)
+            for p in smoke.SHORT_MCQ_PROMPTS
+        ]
+        s_p1 = smoke.summarize_expert(gen_ok + mcq_poison)
+        self.assertEqual(s_p1["verdict"], "QUARANTINE_SHORT_MCQ_DRIFT")
+        self.assertEqual(s_p1["short_mcq_unanswered_rate"], 1.0)
+        self.assertTrue(any("SHORT_MCQ_EMPTY" in f for f in s_p1["flags"]))
+
+        # Case C: Fail-closed backend crash summary -> QUARANTINE_UNVERIFIED
+        s_err = smoke.make_unverified_summary(RuntimeError("AmbiguousGlobalPerLayerAttributeError"))
+        self.assertEqual(s_err["verdict"], "QUARANTINE_UNVERIFIED")
+        self.assertTrue(any("BACKEND_ERR(RuntimeError" in f for f in s_err["flags"]))
+
+        # Case D: Canonical Base Overlay key resolver (Full + prefix_norm + CausalLM->VLM + LoRA)
+        base_keys = {
+            "model.language_model.layers.0.mlp.down_proj.weight",
+            "model.language_model.embed_tokens.weight",
+        }
+        self.assertEqual(
+            smoke.resolve_overlay_target_key("language_model.layers.0.mlp.down_proj.weight", base_keys),
+            "model.language_model.layers.0.mlp.down_proj.weight",
+        )
+        self.assertEqual(
+            smoke.resolve_overlay_target_key("model.layers.0.mlp.down_proj.weight", base_keys),
+            "model.language_model.layers.0.mlp.down_proj.weight",
+        )
+        self.assertEqual(
+            smoke.resolve_overlay_target_key("base_model.model.model.layers.0.mlp.down_proj.lora_A.default.weight", base_keys),
+            "model.language_model.layers.0.mlp.down_proj.weight",
+        )
 
 
 if __name__ == "__main__":
